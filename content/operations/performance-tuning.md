@@ -282,7 +282,7 @@ limits {
 | `max-body-size` | `10485760` (10 MiB) | Request body bytes, counted as the body streams through |
 
 {% callout(type="warning", title="Key names and status codes") %}
-Use the key names shown above. The spellings `max-header-size-bytes` and `max-body-size-bytes` are not read and leave the defaults in place; from 26.10_5 `zentinel test` and `zentinel lint` report them. From 26.10_5 a body over the limit gets `413 Payload Too Large` (before: `500`); a request over a header limit still gets `500` rather than `431`.
+Use the key names shown above. The spellings `max-header-size-bytes` and `max-body-size-bytes` are not read and leave the defaults in place; from 26.10_5 `zentinel test` and `zentinel lint` report them. From 26.10_5 a body over the limit gets `413 Payload Too Large` (before: `500`); from 26.11_8 a request over a header limit gets `431 Request Header Fields Too Large` (before: `500`).
 {% end %}
 
 **When to change them:**

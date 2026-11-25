@@ -57,9 +57,10 @@ limits {
 
 Both are checked after the request is matched to a route, before agents run and
 before an upstream is contacted. A value of 1 MiB (`1048576`) or more turns the
-check off. A request over either limit is refused and counted in
-`zentinel_blocked_requests_total` with `reason="header_size_exceeded"` or
-`reason="header_count_exceeded"`.
+check off. A request over either limit is refused with `431 Request Header
+Fields Too Large` (before 26.11_8: `500`), on proxied, static and builtin routes
+alike, and counted in `zentinel_blocked_requests_total` with
+`reason="header_size_exceeded"` or `reason="header_count_exceeded"`.
 
 **Security note:** Large header limits can be exploited for denial-of-service.
 Keep the defaults unless you have specific requirements.
