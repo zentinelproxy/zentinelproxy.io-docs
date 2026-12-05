@@ -1,7 +1,7 @@
 +++
 title = "Inference Routing"
 weight = 18
-updated = 2026-10-19
+updated = 2026-12-05
 +++
 
 Configure Zentinel for LLM/AI inference endpoints with token-based rate limiting, model routing, cost tracking, and intelligent load balancing. This example demonstrates how to build a production-ready AI gateway.
@@ -379,7 +379,8 @@ rate-limit {
 
 ### Budget Tracking
 
-Track cumulative token usage per organization or user:
+Track cumulative token usage, per client address by default or per tenant
+with `key "header:<name>"` (the header's value is hashed before it is used):
 
 ```fragment,kdl
 // inside a route's inference { } block
@@ -387,8 +388,12 @@ budget {
     limit 10000000       // 10M tokens
     period "monthly"     // hourly, daily, monthly, or seconds
     alert-thresholds 0.8 0.9 0.95
+    key "header:x-tenant-id"
+    missing-key "reject" // no header: 401 (default: count by client address)
 }
 ```
+
+`rate-limit` takes the same `key` and `missing-key`.
 
 ### Cost Attribution
 
@@ -406,6 +411,49 @@ cost-attribution {
     }
 }
 ```
+
+### Virtual Keys
+
+From 26.12_6, Zentinel can issue its own keys for an inference route, so
+clients never hold a provider key. Each key maps to a tenant, the provider
+credential the proxy sends on the client's behalf, and what the tenant may
+do:
+
+```fragment,kdl
+// inside a route's inference { } block
+keys {
+    key "team-search" hash="sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" {
+        credential { bearer-env "OPENAI_KEY_SEARCH" }  // or bearer-file "/path"
+        models "gpt-4o-mini" "gpt-4o"                 // optional allowlist
+        rate-limit { tokens-per-minute 50000 }         // optional, replaces the route's
+        budget { limit 5000000; period "monthly" }     // optional, replaces the route's
+    }
+}
+unknown-key "reject"  // default
+```
+
+- Only the SHA-256 of each key is configured; generate it with
+  `printf %s "$KEY" | shasum -a 256` and write `hash="sha256:<hex>"`.
+- A client presents its key in `Authorization: Bearer`, `x-api-key` or
+  `api-key`. A missing or unknown key gets `401` before any upstream is
+  contacted; a model outside the key's `models` gets `403`.
+- The client's credential headers are removed as soon as the key is found, so
+  neither agents nor the provider see them. The key's credential is sent in
+  the provider's form: `Authorization: Bearer` for OpenAI, `x-api-key` for
+  Anthropic, or the header `credential { header "<name>" }` names, such as
+  `api-key` for Azure OpenAI. It is read at startup and on every reload; one
+  that cannot be read stops startup or rejects the reload.
+- The key's name is the tenant: token limits, budgets and cost
+  (`zentinel_inference_key_cost_total`, `zentinel_inference_key_tokens_total`)
+  are counted per key, and the response cache never shares an entry between
+  keys.
+- If the provider refuses the key's credential with `401`, the client gets
+  `502`: its own key was fine, the credential the proxy holds is not.
+- `unknown-key "pass"` forwards requests without a known key with their own
+  credential. It is meant only for moving clients to virtual keys.
+
+A route with `keys` whose fallback or model routing names another provider is
+refused at load, since a key holds one provider credential.
 
 ### Model Routing
 
