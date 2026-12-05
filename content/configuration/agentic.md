@@ -1,7 +1,7 @@
 +++
 title = "Agentic Protocols"
 weight = 12
-updated = 2026-10-19
+updated = 2026-12-05
 +++
 
 Zentinel understands the Model Context Protocol (MCP) and Agent2Agent (A2A)
@@ -99,7 +99,6 @@ route "mcp" {
     matches { path-prefix "/mcp" }
     upstream "mcp-server"
     mcp {
-        require-validated-version #true       // default
         validate-param-headers #true          // default
         filter-tool-list #true                // default
         on-uninspectable-body "deny"          // default
@@ -119,7 +118,7 @@ route "mcp" {
 
 | Setting | Default | Meaning |
 |---------|---------|---------|
-| `require-validated-version` | `#true` | Refuse revisions older than `2026-07-28` |
+| `require-validated-version` | *(unset)* | Unset accepts `2025-03-26`, `2025-06-18`, `2025-11-25` and `2026-07-28` or later (a request without the header is taken as `2025-03-26`); `#true` accepts only `2026-07-28` and later; `#false` accepts any |
 | `validate-param-headers` | `#true` | Check `Mcp-Param-*` against tool arguments |
 | `filter-tool-list` | `#true` | Hide tools this route forbids from listing responses |
 | `upstreams` | *(unset)* | MCP servers to present as one endpoint |
@@ -127,6 +126,10 @@ route "mcp" {
 | `on-uninspectable-body` | `"deny"` | What to do with a body that cannot be read |
 | `methods` | *(unset)* | `allow` / `deny` lists for JSON-RPC methods |
 | `tools` | *(unset)* | `allow` / `deny` lists for tools and resources |
+| `authorization` | *(unset)* | Make the route an OAuth protected resource; see [Who may call](#who-may-call-authorization-and-grants) |
+| `grant` | *(unset)* | What callers may use, by scope, client or subject; repeatable; needs `authorization` |
+| `credentials` | *(unset)* | The credential the proxy sends the upstream; see [Upstream credentials](#upstream-credentials) |
+| `audit` | `arguments "none"` | What a call's audit event says about its arguments: `"none"`, `"size"` or `"hash"` |
 
 `methods` and `tools` each take `allow` and `deny`. An absent `allow` list means
 no allowlist — everything is permitted except what `deny` names. `deny` is
@@ -135,6 +138,87 @@ applied after `allow`, so a name in both is refused.
 Writing `allow` with no entries is rejected at parse time rather than read as an
 empty allowlist, because "allow nothing listed" and "no restriction" are
 opposite meanings for the same line.
+
+### Who may call: authorization and grants
+
+With an `authorization` block the route is an OAuth 2.1 protected resource, as
+the MCP specification's Authorization section describes. It publishes its
+metadata (RFC 9728) at `/.well-known/oauth-protected-resource` followed by the
+path of `resource`, answers a request without a token with `401` and a
+`WWW-Authenticate` challenge pointing at that document, and accepts only JWT
+access tokens (RFC 9068) signed by the issuer's keys and issued for
+`resource`. The proxy validates tokens itself; it is not an authorization
+server and does not introspect tokens.
+
+```fragment,kdl
+// inside a route's mcp { } block
+authorization {
+    resource "https://gw.example.com/mcp"
+    authorization-server "https://auth.example.com"
+    jwks-uri "https://auth.example.com/.well-known/jwks.json"
+    scopes-supported "mcp:read" "mcp:call" "ops:deploy"
+}
+tools { allow "search" "fetch" "deploy" }
+grant scope="mcp:read" { methods { allow "tools/list"; } }
+grant scope="mcp:call" { tools { allow "search" "fetch"; } }
+grant scope="ops:deploy" { tools { allow "deploy"; } }
+```
+
+Without `grant` entries, any valid token gets the route's `methods` and `tools`
+policy. With them, a call is allowed when one grant the caller matches (by
+`scope`, by `client`, which is the token's `client_id` or `azp`, or by
+`subject`) allows both its method and its tool, and no grant it matches denies
+either. Grants are never pooled. A caller matching no grant can only
+`initialize`, `ping`, `server/discover` and send notifications. A call outside
+its grants gets `403` with `WWW-Authenticate: Bearer error="insufficient_scope"`
+naming the scope that would allow it, and `tools/list`, `resources/list` and
+`prompts/list` show each caller only what it may use.
+
+The client's `Authorization` header is never passed on to the upstream.
+On a route with several upstreams, the session token is bound to the caller it
+was issued to, so one caller's token gives another none of its sessions.
+Tokens are never logged. Refusals are counted in
+`zentinel_mcp_auth_decisions_total{route,outcome}`.
+
+### Upstream credentials
+
+Because the client's token is not passed on, an upstream MCP server that needs
+a credential of its own gets one from the proxy:
+
+```fragment,kdl
+// inside a route's mcp { } block, or an upstreams entry
+credentials { bearer-env "TOOLS_TOKEN" }        // or bearer-file "/path"
+
+// or tokens from an authorization server, fetched and renewed by the proxy
+credentials {
+    client-credentials {
+        token-endpoint "https://auth.example.com/oauth/token"
+        client-id "zentinel-gateway"
+        client-secret-env "TOOLS_CLIENT_SECRET"
+        scope "tools"
+    }
+}
+```
+
+A static token is read at startup and on every reload; an unset variable or an
+unreadable file stops startup and rejects a reload. Tokens from
+`client-credentials` are fetched when first needed, cached and renewed at 80%
+of their lifetime. An upstream that answers `401` to the proxy's credential is
+answered to the client as `502`, since the client did not send that credential.
+Secrets and tokens are never logged.
+
+### Audit trail
+
+With an audit log configured, every `tools/call`, `resources/read` and
+`prompts/get` is written as one `mcp_call` event when the request ends,
+whether it was forwarded or refused: the route, the upstream and its target,
+the method, the name as the client sent it and as the upstream knows it, the
+caller of a route with `authorization`, the decision (`allowed`, `denied`,
+`rate_limited`, `agent_refused`, `insufficient_scope`, `unroutable`,
+`upstream_unavailable`), the statuses and the duration. Arguments and results
+are never written; `audit { arguments "size" }` adds their size, `"hash"` their
+size and SHA-256. `log-mcp-calls #false` in the audit log settings turns the
+events off.
 
 ### What the client is shown
 
@@ -404,7 +488,9 @@ the body directly and there is no equivalent of the MCP header checks.
 | Setting | Default | Meaning |
 |---------|---------|---------|
 | `unknown-methods` | `"allow"` | What to do with methods Zentinel does not recognise |
-| `deny-uninspectable-body` | `#true` | Refuse bodies that cannot be read |
+| `on-uninspectable-body` | `"deny"` | A body that cannot be read: `"deny"` or `"allow"` (`deny-uninspectable-body`, the earlier spelling, is still read) |
+| `filter-agent-card` | `#true` | Turn off, in the agent card, the capabilities whose methods the route refuses |
+| `agent-card-url` | *(unset)* | The URL the agent card advertises for the JSON-RPC interface, such as the proxy's own |
 | `methods` | *(unset)* | `allow` / `deny` lists for methods |
 
 `unknown-methods` defaults to `"allow"` deliberately. A2A is young, and a proxy
@@ -436,6 +522,15 @@ route "a2a" {
 }
 ```
 
+### Rate limits and health checks
+
+A2A routes have the same tools as MCP routes. Rate-limit filters take the keys
+`a2a-method` and `client-ip-and-a2a-method`, so an expensive method can be
+limited on its own; a call over the limit gets `429` with a JSON-RPC error.
+Calls are counted in `zentinel_a2a_calls_total{route,method,decision}`. A
+health check `type "a2a" { path "/.well-known/agent-card.json"; expected-skills
+"..." }` reads the agent card and can require the skills you expect.
+
 ### Agent cards
 
 An agent publishes its capability manifest at `/.well-known/agent-card.json`,
@@ -443,6 +538,13 @@ listing skills, endpoints and accepted authentication. That is a discovery
 document: exposing it decides who can enumerate what an agent can do. If that
 matters for your deployment, route it explicitly rather than letting it fall
 through a catch-all.
+
+When the route refuses a method, `filter-agent-card` turns off the matching
+capability in the card (`streaming`, `pushNotifications`, the extended card),
+so a peer is not told the agent can do something the route will refuse, and
+`agent-card-url` makes the card advertise the proxy's URL instead of the
+agent's. A rewritten card loses its signatures, which no longer verify; a card
+that cannot be rewritten is refused with `502` rather than forwarded.
 
 ## Observability
 
