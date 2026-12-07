@@ -531,6 +531,7 @@ system {
 listeners {
     listener "https" {
         address "0.0.0.0:443"
+        protocol "https"
         tls {
             cert-file "/etc/zentinel/certs/api.crt"
             key-file "/etc/zentinel/certs/api.key"

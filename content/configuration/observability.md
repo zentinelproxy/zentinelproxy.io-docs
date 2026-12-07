@@ -1,7 +1,7 @@
 +++
 title = "Observability"
 weight = 8
-updated = 2026-10-18
+updated = 2026-12-07
 +++
 
 Zentinel provides comprehensive observability through metrics, logging, and distributed tracing. All observability features are configured in the `observability` block.
@@ -11,9 +11,6 @@ Zentinel provides comprehensive observability through metrics, logging, and dist
 ```kdl
 observability {
     logging {
-        level "info"
-        format "json"
-
         access-log {
             enabled #true
             file "/var/log/zentinel/access.log"
@@ -55,40 +52,30 @@ observability {
 
 ### Application Logging
 
-Configure the main application log output:
+The proxy's own log goes to stdout/stderr; there is no setting for an
+application log file (redirect it, or let systemd/Docker collect it). It is
+written as text, and its level comes from the `RUST_LOG` environment variable:
+`info` by default, `debug` with `--verbose`. `RUST_LOG` takes `trace`, `debug`,
+`info`, `warn` or `error`, for the whole process or per module:
+
+```bash
+RUST_LOG=warn zentinel -c /etc/zentinel/zentinel.kdl
+RUST_LOG=info,zentinel_proxy=debug zentinel -c /etc/zentinel/zentinel.kdl
+```
 
 ```kdl
 observability {
     logging {
-        level "info"           // Log level
-        format "json"          // Log format
         timestamps #true       // Include timestamps
     }
 }
 ```
 
-Application logs go to stdout/stderr; there is no setting for an application
-log file (redirect it, or let systemd/Docker collect it). As of 26.10_3 the log
-level and format are taken from `RUST_LOG` and `--verbose`: a `level` or
-`format` other than `"info"`/`"json"` is accepted but only produces a
-validation warning saying so. `timestamps` is honoured.
-
-#### Log Levels
-
-| Level | Description |
-|-------|-------------|
-| `trace` | Very detailed debugging |
-| `debug` | Debugging information |
-| `info` | Informational messages (default) |
-| `warn` | Warnings |
-| `error` | Errors only |
-
-#### Log Formats
-
-| Format | Description |
-|--------|-------------|
-| `json` | Structured JSON (default, recommended for production) |
-| `pretty` | Human-readable format |
+`level` and `format` directly in `logging` are read but not applied. From
+26.11_5 the proxy logs each one when the configuration is loaded, whatever its
+value, `zentinel lint` reports it and `zentinel test --strict` fails on it;
+remove the lines. The `level` of [`error-log`](#error-log) and the `format` of
+[`access-log`](#access-log) are applied.
 
 ### Access Log
 
@@ -265,19 +252,16 @@ The metrics endpoint is served by a **dedicated HTTP listener** on `address`, se
 |--------|------|-------------|
 | `zentinel_requests_total` | Counter | Total requests by route, method, status |
 | `zentinel_request_duration_seconds` | Histogram | Request latency distribution |
-| `zentinel_request_size_bytes` | Histogram | Request body size |
-| `zentinel_response_size_bytes` | Histogram | Response body size |
 | `zentinel_active_requests` | Gauge | Currently active requests |
 
 #### Upstream Metrics
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `zentinel_upstream_requests_total` | Counter | Requests to upstreams |
-| `zentinel_upstream_duration_seconds` | Histogram | Upstream latency |
-| `zentinel_upstream_healthy_backends` | Gauge | Healthy backends per upstream |
-| `zentinel_upstream_connections` | Gauge | Active upstream connections |
-| `zentinel_upstream_retries_total` | Counter | Retry attempts |
+| `zentinel_upstream_attempts_total` | Counter | Attempts at sending a request to an upstream, retries included |
+| `zentinel_upstream_failures_total` | Counter | Failed attempts by reason |
+| `zentinel_upstream_retries_refused_total` | Counter | Requests not sent again after an error, by reason |
+| `zentinel_circuit_breaker_state` | Gauge | Breaker state per upstream target (0 closed, 1 open, 2 half-open) |
 
 #### Cache Metrics
 
@@ -285,35 +269,34 @@ The metrics endpoint is served by a **dedicated HTTP listener** on `address`, se
 |--------|------|-------------|
 | `zentinel_cache_hits_total` | Counter | Cache hits |
 | `zentinel_cache_misses_total` | Counter | Cache misses |
-| `zentinel_cache_size_bytes` | Gauge | Current cache size |
-| `zentinel_cache_entries` | Gauge | Number of cached entries |
-| `zentinel_cache_evictions_total` | Counter | Cache evictions |
+| `zentinel_cache_stores_total` | Counter | Responses stored |
+| `zentinel_cache_hit_ratio` | Gauge | Hit ratio (0.0 to 1.0) |
+| `zentinel_cache_not_stored_total` | Counter | Responses not stored, by route and reason |
 
 #### Rate Limiting Metrics
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `zentinel_rate_limit_hits_total` | Counter | Rate limit triggers |
-| `zentinel_rate_limit_allowed_total` | Counter | Allowed requests |
-| `zentinel_rate_limit_delayed_total` | Counter | Delayed requests |
+| `zentinel_blocked_requests_total{reason="rate_limited"}` | Counter | Requests a global or route rate limit refused |
+| `zentinel_scoped_rate_limit_hits_total` | Counter | The same refusals by namespace, service, route and policy |
+| `zentinel_rate_limit_keys` | Gauge | Distinct rate-limit keys tracked in memory |
+| `zentinel_rate_limit_key_evictions_total` | Counter | Keys evicted to enforce the key bound |
 
 #### Agent Metrics
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `zentinel_agent_requests_total` | Counter | Agent call count |
-| `zentinel_agent_duration_seconds` | Histogram | Agent call latency |
-| `zentinel_agent_errors_total` | Counter | Agent errors |
 | `zentinel_agent_timeouts_total` | Counter | Agent timeouts |
+| `zentinel_blocked_requests_total{reason="agent_blocked"}` | Counter | Requests an agent refused |
+| `zentinel_agent_body_chunks_total` | Counter | Streamed request body chunks sent to body agents |
 
 #### Connection Metrics
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `zentinel_connections_total` | Counter | Total connections |
-| `zentinel_active_connections` | Gauge | Current connections |
-| `zentinel_connection_duration_seconds` | Histogram | Connection lifetime |
 | `zentinel_tls_handshake_duration_seconds` | Histogram | TLS handshake time |
+
+See the [Metrics Reference](/reference/metrics/) for labels and the full list.
 
 ### Prometheus Scrape Config
 
@@ -588,9 +571,6 @@ system {
 
 observability {
     logging {
-        level "info"
-        format "json"
-
         access-log {
             enabled #true
             file "/var/log/zentinel/access.log"

@@ -192,39 +192,16 @@ route "cached" {
 
 Default: `200`, `203`, `204`, `206`, `300`, `301`, `308`, `404`, `405`, `410`, `414`, `501`
 
-### Vary Headers
+### Vary Headers and Query Parameters
 
-Headers that affect cache key:
+Which request headers keep cached responses apart is decided by the response's
+own `Vary` header: send `Vary: Accept-Encoding` from the upstream to cache one
+entry per encoding. The query string is part of the cache key as written, so
+`/a?x=1` and `/a?x=2` are two entries.
 
-```kdl
-route "cached" {
-    matches { path-prefix "/" }
-    upstream "backend"
-    cache {
-        enabled #true
-        vary-headers "Accept-Encoding" "Accept-Language"
-    }
-}
-```
-
-When specified, these headers become part of the cache key, allowing different cached responses for different header values.
-
-### Ignoring Query Parameters
-
-Parameters to exclude from cache key:
-
-```kdl
-route "cached" {
-    matches { path-prefix "/" }
-    upstream "backend"
-    cache {
-        enabled #true
-        ignore-query-params "utm_source" "utm_medium" "utm_campaign" "_"
-    }
-}
-```
-
-Useful for ignoring tracking parameters or cache-busting tokens.
+`vary-headers` and `ignore-query-params` in a route's `cache` block are read
+but not applied. From 26.11_5 the proxy, `zentinel lint` and
+`zentinel test --strict` report them; remove the lines.
 
 ### Excluding Extensions
 
@@ -546,8 +523,6 @@ routes {
             max-size-bytes 1048576      // 1MB per response
             stale-while-revalidate-secs 30
             stale-if-error-secs 120
-            vary-headers "Authorization"
-            ignore-query-params "callback" "_"
         }
     }
 
@@ -608,10 +583,11 @@ routes {
         }
         upstream "backend"
 
+        // Entries are kept apart by host. For tenants on one host, have the
+        // upstream send Vary: X-Tenant-ID so each tenant gets its own entry.
         cache {
             enabled #true
             default-ttl-secs 300
-            vary-headers "X-Tenant-ID" "Accept-Language"
         }
     }
 }
@@ -621,11 +597,14 @@ routes {
 
 ### Cache Key Generation
 
-The cache key is generated from:
-1. Request method (if cacheable)
-2. Request path
-3. Query parameters (excluding ignored ones)
-4. Vary headers (if configured)
+The cache key is generated from (route, method and host from 26.11_5):
+1. The route
+2. Request method
+3. Host (normalised)
+4. Request path and query string, as written
+
+Within one key, the response's `Vary` header keeps entries apart by the
+request headers it names.
 
 ### Cache-Control Directives
 
@@ -663,10 +642,14 @@ Cache-related metrics:
 |--------|-------------|
 | `zentinel_cache_hits_total` | Total cache hits |
 | `zentinel_cache_misses_total` | Total cache misses |
-| `zentinel_cache_size_bytes` | Current cache size |
-| `zentinel_cache_entries` | Number of cached entries |
-| `zentinel_cache_evictions_total` | Total evictions |
-| `zentinel_cache_stale_served_total` | Stale responses served |
+| `zentinel_cache_stores_total` | Responses stored |
+| `zentinel_cache_hit_ratio` | Hit ratio (0.0 to 1.0) |
+| `zentinel_cache_memory_hits_total` | Hits served from the memory tier |
+| `zentinel_cache_disk_hits_total` | Hits served from the disk tier |
+| `zentinel_cache_not_stored_total` | Responses not stored, by `route` and `reason` |
+| `zentinel_cache_purges_recorded_total` | Purges recorded, by `kind` |
+| `zentinel_cache_purges_dropped_total` | Purges dropped at the limit, by `kind` |
+| `zentinel_cache_hits_invalidated_total` | Hits treated as misses because of a purge, by `reason` |
 
 ## Best Practices
 

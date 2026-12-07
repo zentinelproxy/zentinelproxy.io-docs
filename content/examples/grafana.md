@@ -204,10 +204,6 @@ observability {
         enabled #true
         address "0.0.0.0:9090"
     }
-    logging {
-        level "info"
-        format "json"
-    }
 }
 ```
 
@@ -407,17 +403,14 @@ zentinel-agent-denylist \
 Key security metrics to monitor:
 
 ```promql
-# WAF blocks per rule
-sum by (rule) (rate(zentinel_agent_waf_blocks_total[5m]))
+# Requests refused by an agent (WAF, auth, denylist, ...)
+sum(rate(zentinel_blocked_requests_total{reason="agent_blocked"}[5m]))
 
-# Auth failures
-rate(zentinel_agent_auth_failures_total[5m])
+# Rate limit refusals by route
+sum by (route) (rate(zentinel_scoped_rate_limit_hits_total[5m]))
 
-# Rate limit hits
-rate(zentinel_agent_ratelimit_limited_total[5m])
-
-# Blocked requests (all agents)
-sum(rate(zentinel_requests_total{blocked="true"}[5m]))
+# All refused requests by reason
+sum by (reason) (rate(zentinel_blocked_requests_total[5m]))
 ```
 
 ## Incident Response

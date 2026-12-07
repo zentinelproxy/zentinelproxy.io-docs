@@ -405,13 +405,13 @@ limits {
     max-body-size 1048576   // 1MB
 }
 
-// Reduce connection pool
+// Close idle upstream connections sooner (how many idle connections
+// are kept is fixed, 256 for the whole proxy)
 upstreams {
     upstream "backend" {
         target "10.0.1.10:8080"
         connection-pool {
-            max-connections 50
-            max-idle 10
+            idle-timeout-secs 30
         }
     }
 }

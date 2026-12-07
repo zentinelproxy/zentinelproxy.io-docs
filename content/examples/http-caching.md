@@ -128,8 +128,8 @@ routes {
             // Cache TTL
             default-ttl-secs 300  // 5 minutes
 
-            // Vary cache by these headers
-            vary-headers "Accept" "Accept-Encoding" "Accept-Language"
+            // Entries are kept apart by the headers the upstream's
+            // Vary response header names (e.g. Vary: Accept-Encoding)
 
             // Stale-while-revalidate: serve stale while refreshing
             stale-while-revalidate-secs 60
@@ -166,9 +166,6 @@ routes {
             // Long TTL for static assets
             default-ttl-secs 86400  // 24 hours
 
-            // Only vary by Accept-Encoding
-            vary-headers "Accept-Encoding"
-
             // Long stale times for availability
             stale-while-revalidate-secs 3600
             stale-if-error-secs 86400
@@ -193,7 +190,6 @@ routes {
         cache {
             enabled #true
             default-ttl-secs 30  // Short TTL
-            vary-headers "Accept" "Authorization"
         }
     }
 
@@ -216,8 +212,7 @@ routes {
         cache {
             enabled #true
             default-ttl-secs 60
-            // Cache varies by API key (per-user cache)
-            vary-headers "X-API-Key" "Accept"
+            // Per-user entries: have the upstream send Vary: X-API-Key
         }
     }
 
@@ -240,7 +235,6 @@ routes {
             enabled #true
             // Long cache for expensive computations
             default-ttl-secs 3600  // 1 hour
-            vary-headers "Accept"
             stale-while-revalidate-secs 600
             stale-if-error-secs 3600
         }
@@ -333,16 +327,12 @@ observability {
         // Cache metrics:
         // - zentinel_cache_hits_total
         // - zentinel_cache_misses_total
-        // - zentinel_cache_stale_hits_total
-        // - zentinel_cache_size_bytes
-        // - zentinel_cache_entries_count
-        // - zentinel_cache_evictions_total
+        // - zentinel_cache_stores_total
+        // - zentinel_cache_hit_ratio
+        // - zentinel_cache_not_stored_total
     }
 
     logging {
-        level "info"
-        format "json"
-
         access-log {
             enabled #true
             file "/var/log/zentinel/access.log"
@@ -470,26 +460,17 @@ cache {
 }
 ```
 
-### Cache Key Customization
+### Cache Key
 
 The per-route cache policy is a `cache` block directly inside the route (a
-`cache` block inside `policies` is not read). Query parameters listed in
-`ignore-query-params` are dropped from the cache key; there is no allow-list of
-query parameters, and no setting to ignore or override the upstream's
-`Cache-Control` headers.
-
-```kdl
-route "custom-cache-key" {
-    matches { path-prefix "/api/products" }
-    upstream "api-backend"
-    cache {
-        enabled #true
-        default-ttl-secs 300
-        // Ignore certain query params
-        ignore-query-params "timestamp" "nonce"
-    }
-}
-```
+`cache` block inside `policies` is not read). The cache key is the route,
+method, host, and the path and query string as written; the response's `Vary`
+header keeps entries apart by the request headers it names. There is no
+setting to drop query parameters from the key or add request headers to it:
+`ignore-query-params` and `vary-headers` are read but not applied, and from
+26.11_5 the proxy, `zentinel lint` and `zentinel test --strict` report them.
+There is also no setting to ignore or override the upstream's `Cache-Control`
+headers.
 
 ### Conditional Caching
 
@@ -531,7 +512,6 @@ route "site-with-exclusions" {
         // Don't cache admin or login paths (glob patterns)
         exclude-paths "/wp-admin/**" "/login" "/api/auth/**"
 
-        vary-headers "Accept-Encoding"
     }
 }
 ```

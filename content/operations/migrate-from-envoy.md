@@ -341,7 +341,7 @@ upstreams {
 | `health_checks` with `http_health_check` | `health-check { type "http" { path expected-status } }` |
 | `health_checks` with `grpc_health_check` | `health-check { type "grpc" }` |
 | `health_checks` with `tcp_health_check` | `health-check { type "tcp" }` |
-| `outlier_detection` | No passive ejection. The upstream [`circuit-breaker`](/configuration/upstreams/#circuit-breaker) stops traffic after consecutive failures, for the whole upstream rather than per host |
+| `outlier_detection` | No outlier detection by error rate. The upstream [`circuit-breaker`](/configuration/upstreams/#circuit-breaker) keeps one breaker per target: a target that fails `failure-threshold` times in a row is taken out of selection until `timeout-seconds` have passed, then probed in half-open state |
 | `circuit_breakers.thresholds` (`max_connections`, `max_requests`, …) | No equivalent. Connection pool limits are not enforced in the current release |
 | `UpstreamTlsContext` | `tls` block on the upstream (`sni`, client certificate, CA). See [Upstream TLS](/configuration/upstreams/#upstream-tls) |
 | `typed_extension_protocol_options` with HTTP/2 | `http-version { min-version 2 }` (TLS upstreams only) |

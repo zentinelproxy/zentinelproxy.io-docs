@@ -87,8 +87,6 @@ observability {
     }
 
     logging {
-        level "info"
-        format "json"
         access-log {
             enabled #true
             include-trace-id #true
@@ -304,8 +302,6 @@ observability {
     }
 
     logging {
-        level "info"
-        format "json"
         access-log {
             enabled #true
             include-trace-id #true

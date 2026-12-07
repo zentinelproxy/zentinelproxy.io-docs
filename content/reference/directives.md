@@ -200,10 +200,6 @@ observability {
         address "0.0.0.0:9090"
         path "/metrics"
     }
-    logging {
-        level "info"
-        format "json"
-    }
 }
 ```
 
@@ -490,22 +486,11 @@ listener "http" {
 
 ### `max-concurrent-streams`
 
-Maximum number of concurrent HTTP/2 streams per connection.
+Accepted but **not applied**: the HTTP/2 stream limit of a listener is not set
+from it. From 26.11_5 the proxy, `zentinel lint` and `zentinel test --strict`
+report it. Remove the line.
 
 **Context:** `listener`
-**Default:** `100`
-
-```kdl
-listener "h2" {
-    address "0.0.0.0:8443"
-    protocol "h2"
-    max-concurrent-streams 250
-    tls {
-        cert-file "/etc/zentinel/certs/server.crt"
-        key-file "/etc/zentinel/certs/server.key"
-    }
-}
-```
 
 ---
 
@@ -820,16 +805,11 @@ route "health" {
 
 ### `waf-enabled`
 
-Enables WAF processing for this route.
+Accepted but **not applied**: it does not change how the route's requests are
+handled. A route's traffic is inspected by the agents its `filters` list. From
+26.11_5 the proxy, `zentinel lint` and `zentinel test --strict` report it.
 
 **Context:** `route`
-**Default:** `#false`
-
-```fragment,kdl
-route "api" {
-    waf-enabled #true
-}
-```
 
 ---
 
@@ -1345,29 +1325,21 @@ cache {
 
 ### `vary-headers`
 
-Headers to include in cache key.
+Accepted but **not applied**: the response's own `Vary` header decides which
+request headers keep cached responses apart. From 26.11_5 the proxy,
+`zentinel lint` and `zentinel test --strict` report it.
 
 **Context:** `cache`
-
-```fragment,kdl
-cache {
-    vary-headers "Accept" "Accept-Encoding"
-}
-```
 
 ---
 
 ### `ignore-query-params`
 
-Query parameters to exclude from cache key.
+Accepted but **not applied**: the query string is part of the cache key as
+written. From 26.11_5 the proxy, `zentinel lint` and `zentinel test --strict`
+report it.
 
 **Context:** `cache`
-
-```fragment,kdl
-cache {
-    ignore-query-params "utm_source" "utm_medium"
-}
-```
 
 ---
 
@@ -1956,26 +1928,22 @@ Configures connection pooling to upstream targets.
 
 ```fragment,kdl
 connection-pool {
-    max-connections 100
-    max-idle 20
     idle-timeout-secs 60
 }
 ```
+
+`idle-timeout-secs` is the only setting of this block that is applied.
 
 ---
 
 ### `max-idle`
 
-Maximum idle connections to keep in pool.
+Accepted but **not applied**: the number of idle connections kept is a fixed
+value for the whole proxy (256), not set per upstream. From 26.11_5 the proxy,
+`zentinel lint` and `zentinel test --strict` report it. `max-connections` in
+this block is not applied either: connections to a target are not capped.
 
 **Context:** `connection-pool`
-**Default:** `20`
-
-```fragment,kdl
-connection-pool {
-    max-idle 30
-}
-```
 
 ---
 
@@ -1996,16 +1964,11 @@ connection-pool {
 
 ### `max-lifetime-secs`
 
-Maximum connection lifetime.
+Accepted but **not applied**: connections are not closed because of their age.
+`max-lifetime` is the same setting. From 26.11_5 the proxy, `zentinel lint` and
+`zentinel test --strict` report it.
 
 **Context:** `connection-pool`
-**Default:** `300`
-
-```fragment,kdl
-connection-pool {
-    max-lifetime-secs 3600
-}
-```
 
 ---
 
@@ -2158,15 +2121,14 @@ tls {
 
 ### `ca-cert`
 
-Path to CA certificate for upstream verification.
+Accepted but **not applied** in an upstream's `tls`: the file is not read, and
+the upstream's certificate is verified against the platform's trusted root
+certificates. Add a private CA to the system trust store instead. From 26.11_5
+the proxy, `zentinel lint` and `zentinel test --strict` report it. (An
+agent's `ca-cert` is applied, and a listener verifies client certificates
+against its `ca-file`.)
 
 **Context:** `tls` (upstream)
-
-```fragment,kdl
-tls {
-    ca-cert "/etc/zentinel/ca.pem"
-}
-```
 
 ---
 
@@ -2954,7 +2916,6 @@ WAF body inspection policy.
 waf {
     body-inspection {
         inspect-request-body #true
-        inspect-response-body #false
         max-inspection-bytes 1048576
     }
 }
@@ -3512,35 +3473,34 @@ metrics {
 
 ### `logging`
 
-Logging configuration. As of 26.10_3 `level` and `format` are parsed, but the
-log subscriber takes its level from `RUST_LOG` / `--verbose`; validation warns
-when they are set to anything but `info` / `json`.
+Logging configuration: the access, error and audit logs. The proxy's own log
+goes to stdout/stderr; it takes its level from the `RUST_LOG` environment
+variable (`info`, or `debug` with `--verbose`) and is written as text.
 
 **Context:** `observability`
 
 ```kdl
 observability {
     logging {
-        level "info"
-        format "json"
+        access-log {
+            file "/var/log/zentinel/access.log"
+            format "json"
+        }
     }
 }
 ```
 
 ---
 
-### `format`
+### `level` and `format` (logging)
 
-Log format. Options: `"json"`, `"pretty"`.
+Accepted but **not applied** directly in `logging`: the proxy's own log takes
+its level from `RUST_LOG` (`info`, or `debug` with `--verbose`) and is written
+as text. From 26.11_5 the proxy, `zentinel lint` and `zentinel test --strict`
+report them whatever their value. The `level` of `error-log` and the `format`
+of `access-log` are applied.
 
 **Context:** `logging`
-**Default:** `"json"`
-
-```fragment,kdl
-logging {
-    format "pretty"
-}
-```
 
 ---
 

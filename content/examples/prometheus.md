@@ -81,8 +81,6 @@ observability {
 
     // Structured JSON logging
     logging {
-        level "info"
-        format "json"
         access-log {
             enabled #true
             format "json"
@@ -132,12 +130,11 @@ scrape_configs:
 |--------|------|-------------|
 | `zentinel_requests_total` | Counter | Total requests by route, method, status |
 | `zentinel_request_duration_seconds` | Histogram | Request latency distribution |
-| `zentinel_upstream_requests_total` | Counter | Requests per upstream target |
-| `zentinel_upstream_latency_seconds` | Histogram | Upstream response times |
-| `zentinel_upstream_health` | Gauge | Upstream health (1=healthy, 0=unhealthy) |
-| `zentinel_connections_active` | Gauge | Active client connections |
-| `zentinel_agent_duration_seconds` | Histogram | Agent processing time |
-| `zentinel_agent_errors_total` | Counter | Agent errors by type |
+| `zentinel_upstream_attempts_total` | Counter | Attempts per upstream and route, retries included |
+| `zentinel_upstream_failures_total` | Counter | Failed attempts per upstream, route and reason |
+| `zentinel_circuit_breaker_state` | Gauge | Breaker state per upstream target (0 closed, 1 open, 2 half-open) |
+| `zentinel_active_requests` | Gauge | Requests in progress |
+| `zentinel_blocked_requests_total` | Counter | Refused requests by reason |
 
 ### Useful PromQL Queries
 
@@ -151,8 +148,8 @@ rate(zentinel_requests_total{status=~"5.."}[5m]) / rate(zentinel_requests_total[
 # 95th percentile latency
 histogram_quantile(0.95, rate(zentinel_request_duration_seconds_bucket[5m]))
 
-# Upstream health status
-zentinel_upstream_health
+# Targets with an open circuit breaker
+zentinel_circuit_breaker_state == 1
 
 # Requests by route
 sum by (route) (rate(zentinel_requests_total[5m]))
@@ -216,11 +213,11 @@ sum by (route) (rate(zentinel_requests_total[5m]))
       ]
     },
     {
-      "title": "Upstream Health",
+      "title": "Circuit Breakers",
       "type": "stat",
       "targets": [
         {
-          "expr": "zentinel_upstream_health",
+          "expr": "zentinel_circuit_breaker_state",
           "legendFormat": "{{upstream}}/{{target}}"
         }
       ]
@@ -331,22 +328,13 @@ groups:
           description: "95th percentile latency is {{ $value }}s"
 
       - alert: UpstreamDown
-        expr: zentinel_upstream_health == 0
+        expr: zentinel_circuit_breaker_state == 1
         for: 1m
         labels:
           severity: critical
         annotations:
-          summary: "Upstream target is down"
-          description: "{{ $labels.upstream }}/{{ $labels.target }} is unhealthy"
-
-      - alert: AgentErrors
-        expr: rate(zentinel_agent_errors_total[5m]) > 0
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Agent errors detected"
-          description: "Agent {{ $labels.agent }} has errors"
+          summary: "Upstream target has its circuit breaker open"
+          description: "{{ $labels.upstream }}/{{ $labels.target }} is taken out of selection"
 ```
 
 ## Log Aggregation

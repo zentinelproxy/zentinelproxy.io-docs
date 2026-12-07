@@ -28,7 +28,10 @@ the snippet says:
     `agents` block. A snippet that defines one of these blocks must define
     everything it uses from it;
   * absolute `unix-socket` and static-files `root` paths are relocated into a
-    scratch directory that exists, since the loader checks them on disk.
+    scratch directory that exists, since the loader checks them on disk;
+    likewise a geo filter's `database-path` (an empty MaxMind database is
+    written there) and an `api-schema`'s `schema-file` (a minimal OpenAPI
+    document), which the loader opens.
 
 Each assembled config is run through
 
@@ -190,7 +193,10 @@ def assemble(snippet):
     # (same rule as filters below: a snippet that defines upstreams must
     # define all it uses).
     defined_up = set(re.findall(r'(?m)^\s*upstream\s+"([^"]+)"\s*\{', code))
-    referenced_up = set(re.findall(r'(?m)^\s*(?:upstream|fallback-upstream)\s+"([^"]+)"\s*(?:$|;|//)', code))
+    # (an MCP route's `upstream "x" prefix="x"` names one too)
+    referenced_up = set(re.findall(
+        r'(?m)^\s*(?:upstream|fallback-upstream)\s+"([^"]+)"'
+        r'(?:\s+[\w-]+=(?:"[^"]*"|[^\s;{}]+))*\s*(?:$|;|//)', code))
     referenced_up |= set(re.findall(r'(?m)^\s*(?:shadow|mirror)\s+"([^"]+)"', code))
     missing_up = sorted(referenced_up - defined_up)
     if missing_up and "upstreams" not in kinds:
@@ -294,14 +300,67 @@ def traps(snippet):
 # Paths the loader checks on disk. They describe the reader's machine, not the
 # configuration, so they are relocated under the scratch directory (and
 # created there) rather than failing every snippet on a CI runner.
-RELOCATE_RE = re.compile(r'(?m)^(\s*)(unix-socket|root)(\s+(?:path=)?)"(/[^"]+)"')
+RELOCATE_RE = re.compile(
+    r'(?m)^(\s*)(unix-socket|root|database-path|schema-file)(\s+(?:path=)?)"(/[^"]+)"')
+
+
+def mmdb_value(v):
+    """Encode `v` in the MaxMind DB data format (the subset metadata needs)."""
+    def ctrl(kind, size):
+        assert size < 29
+        if kind <= 7:
+            return bytes([(kind << 5) | size])
+        return bytes([size, kind - 7])
+    if isinstance(v, str):
+        b = v.encode()
+        return ctrl(2, len(b)) + b
+    if isinstance(v, dict):
+        out = ctrl(7, len(v))
+        for k, x in v.items():
+            out += mmdb_value(k) + mmdb_value(x)
+        return out
+    if isinstance(v, list):
+        return ctrl(11, len(v)) + b"".join(mmdb_value(x) for x in v)
+    kind, n = v  # (type, int): 5 uint16, 6 uint32, 9 uint64
+    b = n.to_bytes((n.bit_length() + 7) // 8, "big") if n else b""
+    return ctrl(kind, len(b)) + b
+
+
+def empty_mmdb():
+    """An IPv4 MaxMind database with no records: every lookup finds nothing."""
+    tree = (1).to_bytes(3, "big") * 2  # one node, both records "not found"
+    metadata = {
+        "binary_format_major_version": (5, 2),
+        "binary_format_minor_version": (5, 0),
+        "build_epoch": (9, 0),
+        "database_type": "GeoLite2-Country",
+        "description": {"en": "zentinel docs snippet check"},
+        "ip_version": (5, 4),
+        "languages": ["en"],
+        "node_count": (6, 1),
+        "record_size": (5, 24),
+    }
+    return tree + bytes(16) + b"\xab\xcd\xefMaxMind.com" + mmdb_value(metadata)
+
+
+OPENAPI_STUB = (
+    "openapi: 3.0.3\n"
+    "info:\n  title: docs snippet check\n  version: '1'\n"
+    "paths: {}\n"
+)
 
 
 def relocate_paths(config_text, scratch):
     def sub(m):
         indent, key, ws, path = m.groups()
         new = os.path.join(scratch, "fs", path.lstrip("/"))
-        os.makedirs(os.path.dirname(new) if key == "unix-socket" else new, exist_ok=True)
+        os.makedirs(new if key == "root" else os.path.dirname(new), exist_ok=True)
+        if key == "database-path" and not os.path.exists(new):
+            with open(new, "wb") as fh:
+                fh.write(empty_mmdb())
+        elif key == "schema-file" and not os.path.exists(new):
+            with open(new, "w", encoding="utf-8") as fh:
+                fh.write(OPENAPI_STUB)
         return '%s%s%s"%s"' % (indent, key, ws, new)
     return RELOCATE_RE.sub(sub, config_text)
 

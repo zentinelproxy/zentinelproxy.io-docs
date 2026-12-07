@@ -693,12 +693,8 @@ zentinel_request_duration_seconds_bucket{route="api-users",le="0.05"} 1
 zentinel_request_duration_seconds_bucket{route="api-users",le="0.1"} 1
 
 # Upstream metrics
-zentinel_upstream_requests_total{upstream="backend",status="200"} 1
-zentinel_upstream_latency_seconds_bucket{upstream="backend",le="0.05"} 1
-
-# Agent metrics
-zentinel_agent_requests_total{agent="auth-agent",decision="allow"} 1
-zentinel_agent_latency_seconds_bucket{agent="auth-agent",le="0.01"} 1
+zentinel_upstream_attempts_total{upstream="backend",route="api-users"} 1
+zentinel_circuit_breaker_state{upstream="backend",target="127.0.0.1:3000"} 0
 ```
 
 ### Request Complete

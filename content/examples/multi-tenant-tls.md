@@ -89,7 +89,7 @@ Tenant B uses an explicit `storage` directory. Tenant A and the root ACME share 
 
 ### First-start behavior
 
-On the very first run, none of the ACME-managed certificates exist on disk. Zentinel logs a structured warning per missing cert (with `listener_id`, `sni_index`, and `primary_domain`) and increments `zentinel_tls_sni_cert_skip_total`. Issuance starts in the background; once a challenge completes, that cert is hot-reloaded into the SNI resolver without restart.
+On the very first run, none of the ACME-managed certificates exist on disk. Zentinel logs a structured warning per missing cert (with `listener_id`, `sni_index`, and `primary_domain`) and increments `zentinel_tls_sni_certs_skipped_total`. Issuance starts in the background; once a challenge completes, that cert is hot-reloaded into the SNI resolver without restart.
 
 If a cert is still missing after issuance should have completed (typical: minutes for HTTP-01, up to an hour for DNS-01 propagation), check the metric and the structured warning — they identify the listener and SNI slot that is stuck.
 
@@ -99,4 +99,4 @@ If a cert is still missing after issuance should have completed (typical: minute
 - [ ] Each `storage` path is on persistent disk (not ephemeral container storage), and backed up.
 - [ ] DNS-01 credentials are scoped per tenant — the Cloudflare API token in the example is restricted to Tenant B's zone only.
 - [ ] HTTP-01 challenges require the listener to also be reachable on port 80 (Zentinel's challenge manager binds there). Add a port-80 listener if you have not already.
-- [ ] Monitor `zentinel_tls_sni_cert_skip_total` — a non-zero value an hour after startup means an issuance is failing and the corresponding tenant is being served the listener default certificate (which will produce a CN/SAN-mismatch warning in clients).
+- [ ] Monitor `zentinel_tls_sni_certs_skipped_total` — a non-zero value an hour after startup means an issuance is failing and the corresponding tenant is being served the listener default certificate (which will produce a CN/SAN-mismatch warning in clients).

@@ -291,7 +291,7 @@ observability {
 }
 ```
 
-The proxy writes its own log to stdout/stderr as plain text. The level is `info`, or `debug` with `--verbose`; set `RUST_LOG` (for example `RUST_LOG=warn`) to choose another. `logging { level }` and `logging { format }` are accepted but do not change the output: a value other than `"info"` / `"json"` only produces an "Unwired feature" warning at startup.
+The proxy writes its own log to stdout/stderr as plain text. The level is `info`, or `debug` with `--verbose`; set `RUST_LOG` (for example `RUST_LOG=warn`) to choose another. `logging { level }` and `logging { format }` are accepted but do not change the output; from 26.11_5 the proxy reports them as not applied at startup, whatever their value, and `zentinel lint` reports them too.
 
 > **Note:** Error logging to `/var/log/zentinel/error.log` is enabled by default at `warn` level. If the proxy cannot create `/var/log/zentinel` (for example when it runs as an unprivileged user), it logs `Failed to initialize log manager, file logging disabled` and continues without log files. See [Observability](/configuration/observability/) for the file locations.
 

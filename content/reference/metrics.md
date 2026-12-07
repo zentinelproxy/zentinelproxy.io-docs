@@ -1,7 +1,7 @@
 +++
 title = "Metrics Reference"
 weight = 4
-updated = 2026-10-20
+updated = 2026-12-07
 +++
 
 Prometheus metrics exposed by Zentinel for monitoring and alerting.
@@ -136,13 +136,38 @@ Response body size histogram.
 
 ## Scoped Metrics
 
-The `zentinel_scoped_*` metrics (`zentinel_scoped_requests_total`,
-`zentinel_scoped_request_duration_seconds`, `zentinel_scoped_active_requests`,
-`zentinel_scoped_upstream_attempts_total`,
-`zentinel_scoped_upstream_failures_total`,
-`zentinel_scoped_rate_limit_hits_total` and
-`zentinel_scoped_circuit_breaker_state`, with `namespace` and `service`
-labels) are not emitted.
+Requests on routes of [namespaces and services](../../configuration/namespaces/)
+are also counted in the `zentinel_scoped_*` families, labelled with the
+`namespace` and `service` of the route the request matched (both empty for a
+global route). They are recorded from 26.11_13; earlier releases registered
+them but left them empty.
+
+| Metric | Type | Labels |
+|--------|------|--------|
+| `zentinel_scoped_requests_total` | Counter | `namespace`, `service`, `route`, `method`, `status` |
+| `zentinel_scoped_request_duration_seconds` | Histogram | `namespace`, `service`, `route`, `method` |
+| `zentinel_scoped_active_requests` | Gauge | `namespace`, `service` |
+| `zentinel_scoped_upstream_attempts_total` | Counter | `namespace`, `service`, `upstream`, `route` |
+| `zentinel_scoped_upstream_failures_total` | Counter | `namespace`, `service`, `upstream`, `route`, `reason` |
+| `zentinel_scoped_rate_limit_hits_total` | Counter | `namespace`, `service`, `route`, `policy` |
+| `zentinel_scoped_circuit_breaker_state` | Gauge | `namespace`, `service`, `upstream`, `target` |
+
+A request is counted in `zentinel_scoped_active_requests` under the global
+scope until its route is matched, so the scoped series add up to
+`zentinel_active_requests`. `zentinel_scoped_circuit_breaker_state` is the
+state as last seen by a request in that scope.
+
+`zentinel_scoped_rate_limit_hits_total` counts requests a rate limit refused:
+`policy` is `global` (the global limit), `route` (a route's own limit) or
+`inference` (a token rate limit). It has no unscoped counterpart of its own:
+the same refusals are `zentinel_blocked_requests_total{reason="rate_limited"}`
+and `{reason="inference_rate_limited"}`. A limit with `action "log-only"` or
+`"delay"` refuses nothing and is not counted.
+
+```promql
+# Request rate per service of namespace "api"
+sum(rate(zentinel_scoped_requests_total{namespace="api"}[5m])) by (service)
+```
 
 Routes and upstreams of [namespaces and services](../../configuration/namespaces/)
 appear in the metrics on this page under their qualified ids, from 26.10_7:
@@ -158,27 +183,27 @@ sum(rate(zentinel_requests_total{route=~"api:.*"}[5m])) by (route)
 
 ### zentinel_upstream_attempts_total
 
-Upstream connection attempts.
+Attempts at sending a request to an upstream: one per selection of a target,
+so the first try at a request and each retry.
 
 | Type | Labels | Description |
 |------|--------|-------------|
-| Counter | `upstream`, `route` | Total connection attempts |
+| Counter | `upstream`, `route` | Total attempts |
 
 ### zentinel_upstream_failures_total
 
-Upstream connection failures.
+Attempts that failed at the upstream, counted once, where the failure is
+counted against the target's circuit breaker: an upstream error while
+proxying, or a request that ended with an upstream error or a 5xx status. An
+error the client caused and a request an agent refused are not counted.
 
 | Type | Labels | Description |
 |------|--------|-------------|
 | Counter | `upstream`, `route`, `reason` | Total failures |
 
-**Reason values:**
-- `connection_refused` - TCP connection refused
-- `connection_timeout` - Connection timed out
-- `read_timeout` - Read timeout
-- `write_timeout` - Write timeout
-- `tls_error` - TLS handshake failed
-- `dns_error` - DNS resolution failed
+**Reason values:** `connect_timeout`, `connect_refused`, `connect_error`,
+`tls_error`, `read_timeout`, `write_timeout`, `read_error`, `write_error`,
+`connection_closed`, `h2_error`, `status_5xx`, `no_response`, `other`
 
 **Example queries:**
 ```promql
@@ -187,24 +212,32 @@ sum(rate(zentinel_upstream_failures_total[5m])) by (upstream)
   / sum(rate(zentinel_upstream_attempts_total[5m])) by (upstream)
 
 # Connection refused errors
-sum(rate(zentinel_upstream_failures_total{reason="connection_refused"}[5m])) by (upstream)
+sum(rate(zentinel_upstream_failures_total{reason="connect_refused"}[5m])) by (upstream)
 ```
 
 ### zentinel_circuit_breaker_state
 
-Circuit breaker state.
+Circuit breaker state of each upstream target. Every target of an upstream
+has a breaker of its own.
 
 | Type | Labels | Description |
 |------|--------|-------------|
-| Gauge | `component`, `route` | State: 0=closed, 1=open |
+| Gauge | `upstream`, `target` | State: 0=closed, 1=open, 2=half-open |
+
+`target` is the target as configured (or discovered). The proxy updates the
+gauge whenever it uses the target's breaker: after selecting the target (where
+an open breaker whose timeout has passed turns half-open) and after reporting
+an attempt's result (where it opens or closes). A target has a series once a
+request has been sent to it. Before 26.11_13 the gauge was labelled
+`component` and `route` and was never set.
 
 **Example queries:**
 ```promql
 # Open circuit breakers
 zentinel_circuit_breaker_state == 1
 
-# Alert on circuit breaker open
-zentinel_circuit_breaker_state{component="upstream"} == 1
+# Targets of upstream "backend" that are not closed
+zentinel_circuit_breaker_state{upstream="backend"} > 0
 ```
 
 ## Agent Metrics
@@ -253,17 +286,23 @@ rate(zentinel_agent_timeouts_total[5m]) > 0.1
 
 ### zentinel_blocked_requests_total
 
-Requests blocked by agents/WAF.
+Requests the proxy refused before or instead of proxying them, by reason.
 
 | Type | Labels | Description |
 |------|--------|-------------|
 | Counter | `reason` | Total blocked requests |
 
-**Reason values:**
-- `waf` - Blocked by WAF
-- `auth` - Authentication failed
-- `rate_limit` - Rate limited
-- `policy` - Policy violation
+**Common reason values:**
+- `agent_blocked` - an agent refused the request at the request headers
+- `agent_response_blocked`, `agent_response_body_blocked` - an agent refused the response
+- `rate_limited` - a global or route rate limit refused the request
+- `inference_rate_limited`, `budget_exhausted` - inference token limits
+- `geo_blocked` - the GeoIP filter refused the request
+- `body_size_exceeded`, `header_count_exceeded`, `header_size_exceeded` - request limits
+- `in_flight_limit_exceeded` - the in-flight request limit was reached
+- `mcp_auth`, `mcp_policy`, `mcp_scope` - MCP route authorization and policy
+
+The counter has no `agent` label.
 
 ## Connection Pool Metrics
 
@@ -418,7 +457,7 @@ groups:
           severity: warning
         annotations:
           summary: "Circuit breaker open"
-          description: "Circuit breaker open for {{ $labels.component }}"
+          description: "Circuit breaker open for {{ $labels.upstream }} target {{ $labels.target }}"
 
       # High latency
       - alert: ZentinelHighLatency
@@ -442,11 +481,11 @@ groups:
           summary: "Agent timeouts detected"
           description: "Agent {{ $labels.agent }} timing out"
 
-      # No healthy upstreams
+      # Every target of an upstream has an open breaker
       - alert: ZentinelNoHealthyUpstreams
         expr: |
-          sum(zentinel_circuit_breaker_state{component="upstream"})
-          == count(zentinel_circuit_breaker_state{component="upstream"})
+          count by (upstream) (zentinel_circuit_breaker_state == 1)
+          == count by (upstream) (zentinel_circuit_breaker_state)
         for: 1m
         labels:
           severity: critical

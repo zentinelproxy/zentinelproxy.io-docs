@@ -402,6 +402,7 @@ static.example.com {
 listeners {
     listener "https" {
         address "0.0.0.0:443"
+        protocol "https"
         tls {
             cert-file "/etc/zentinel/certs/app.crt"
             key-file "/etc/zentinel/certs/app.key"

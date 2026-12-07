@@ -357,11 +357,15 @@ upstreams {
             sni "secure-api.production.svc.cluster.local"
             client-cert "/etc/zentinel/certs/client.crt"
             client-key "/etc/zentinel/certs/client.key"
-            ca-cert "/etc/zentinel/certs/ca.crt"
         }
     }
 }
 ```
+
+The backend's certificate is verified against the system trust store, so the
+mesh or internal CA that issued it must be in that store (for example, in the
+container image's CA bundle). `ca-cert` in an upstream's `tls` block is not
+applied.
 
 ### Certificate Sources
 
@@ -472,9 +476,9 @@ observability {
 
 | Metric | Description |
 |--------|-------------|
-| `zentinel_upstream_healthy_backends` | Healthy endpoints per upstream |
-| `zentinel_upstream_attempts_total` | Connection attempts |
-| `zentinel_upstream_failures_total` | Failed connections by reason |
+| `zentinel_circuit_breaker_state` | Breaker state per upstream target (0 closed, 1 open, 2 half-open) |
+| `zentinel_upstream_attempts_total` | Attempts per upstream and route |
+| `zentinel_upstream_failures_total` | Failed attempts by reason |
 | `zentinel_requests_total` | Request count by route/status |
 
 Integrate with mesh observability:

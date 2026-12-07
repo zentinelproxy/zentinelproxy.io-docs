@@ -356,24 +356,14 @@ rate-limits {
 ## Bounds Outside the `limits` Block
 
 The `limits` block above bounds individual requests and connections. Several
-other resource bounds live elsewhere in the config — in `system`, in an
-upstream's `connection-pool`, and on each agent. They are easy to overlook
+other resource bounds live elsewhere in the config — in `system` and on each
+agent. They are easy to overlook
 precisely because they are not in `limits`, and they are the ones that decide
 how the proxy behaves when it runs out of something.
 
 ```kdl
 system {
     route-cache-size 1000
-}
-
-upstreams {
-    upstream "backend" {
-        target "10.0.0.1:8080"
-        connection-pool {
-            max-connections 100
-            max-idle 20
-        }
-    }
 }
 
 agents {
@@ -387,21 +377,17 @@ agents {
 | Setting | Block | Default | Bounds |
 |---------|-------|---------|--------|
 | `route-cache-size` | `system` | `1000` | Cached route-match entries |
-| `max-connections` | `connection-pool` | `100` | Connections per upstream target |
-| `max-idle` | `connection-pool` | `20` | Idle connections kept per target |
 | `max-concurrent-calls` | `agent` | `100` | In-flight calls to one agent |
 
 `system { max-connections }` is not in this list: it is not applied, and from
 26.10_5 `zentinel test` and `lint` report it. Client connections are bounded by
 `limits { max-total-connections }` (from 26.10_6).
 
-**A `0` here means unbounded, not disabled.** A `connection-pool` with
-`max-connections 0` accumulates connections against a slow upstream until the process runs out of
-them. If you want a component effectively off, give it a small number rather
-than zero.
-
-**`max-idle` above `max-connections` is unreachable.** The idle bound is capped
-by the total, so the larger number silently has no effect.
+An upstream's `connection-pool { max-connections max-idle max-lifetime-secs }`
+is not in this list either: none of the three is applied, and from 26.11_5 the
+proxy, `zentinel lint` and `zentinel test --strict` report them. Connections to
+a target are not capped, and the idle connections kept are a fixed number for
+the whole proxy (256). `idle-timeout-secs` is the pool setting that is applied.
 
 ## Checking Bounds with `zentinel lint`
 
@@ -417,9 +403,6 @@ It reports, among other things:
 | Condition | Why it is flagged |
 |-----------|-------------------|
 | `route-cache-size` above `1000000` | Entries are keyed by method, host, path and any matched headers or query parameters, so a large cache on varied traffic holds a lot of memory for little hit rate |
-| pool `max-connections` is `0` | The pool is unbounded against a slow upstream |
-| pool `max-connections` above `10000` | More than most origins accept; the real limit becomes the origin's, and it surfaces as errors rather than backpressure |
-| pool `max-idle` above `max-connections` | The idle bound can never be reached |
 | `max-concurrent-calls` is `0` | Unbounded in-flight calls to a single agent |
 | `max-concurrent-calls` above `10000` | Far past what an agent process will service |
 | route `max-body-size` above 128 MB | With buffering that is held in memory per concurrent request |

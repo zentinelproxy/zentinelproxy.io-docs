@@ -310,14 +310,11 @@ observability {
         enabled #true
         address "0.0.0.0:9090"
         path "/metrics"
-        // Refused requests: zentinel_rate_limited_total{route=...}
-        // and zentinel_blocked_requests_total{reason="rate_limited"}
+        // Refused requests: zentinel_blocked_requests_total{reason="rate_limited"}
+        // and zentinel_scoped_rate_limit_hits_total{route=...,policy=...}
     }
 
     logging {
-        level "info"
-        format "json"
-
         access-log {
             enabled #true
             file "/var/log/zentinel/access.log"

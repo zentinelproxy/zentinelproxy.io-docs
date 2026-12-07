@@ -62,10 +62,6 @@ observability {
         enabled #true
         address "0.0.0.0:9090"
     }
-    logging {
-        level "info"
-        format "json"
-    }
 }
 ```
 
@@ -139,7 +135,7 @@ curl http://localhost:9090/metrics | grep zentinel
 Key metrics:
 - `zentinel_requests_total` - Total request count
 - `zentinel_request_duration_seconds` - Latency histogram
-- `zentinel_upstream_health` - Backend health status
+- `zentinel_circuit_breaker_state` - Circuit breaker state per backend target
 
 ## Customizations
 
