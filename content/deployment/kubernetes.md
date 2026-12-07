@@ -426,7 +426,9 @@ config:
     upstreams {
         upstream "backend" {
             target "my-service:8080"
-            health-check { path "/health" }
+            health-check {
+                type "http" { path "/health" }
+            }
         }
     }
 ```
@@ -444,8 +446,8 @@ config:
             address "0.0.0.0:443"
             protocol "https"
             tls {
-                cert "/etc/zentinel/certs/tls.crt"
-                key "/etc/zentinel/certs/tls.key"
+                cert-file "/etc/zentinel/certs/tls.crt"
+                key-file "/etc/zentinel/certs/tls.key"
             }
         }
     }
@@ -462,7 +464,9 @@ config:
             target "api-service.default.svc.cluster.local:80"
             load-balancing "round_robin"
             health-check {
-                path "/health"
+                type "http" {
+                    path "/health"
+                }
                 interval-secs 10
             }
         }

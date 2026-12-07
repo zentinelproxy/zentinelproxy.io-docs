@@ -262,11 +262,17 @@ async fn test_waf_blocks_sql_injection() {
                 events "request_headers"
             }}
         }}
+        filters {{
+            filter "waf" {{
+                type "agent"
+                agent "waf"
+            }}
+        }}
         routes {{
             route "api" {{
                 matches {{ path-prefix "/" }}
                 upstream "backend"
-                agents ["waf"]
+                filters "waf"
             }}
         }}
         upstreams {{

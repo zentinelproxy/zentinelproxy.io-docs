@@ -972,7 +972,6 @@ Agent-related metrics:
 | `zentinel_agent_duration_seconds` | Agent call latency |
 | `zentinel_agent_errors_total` | Agent errors |
 | `zentinel_agent_timeouts_total` | Agent timeouts |
-| `zentinel_agent_circuit_breaker_state` | Circuit breaker state |
 
 ## Configuration Validation
 
