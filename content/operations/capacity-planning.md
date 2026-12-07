@@ -43,13 +43,13 @@ system {
     worker-threads 2
 }
 
-// Upstream connection pool (per upstream)
+// Upstream connection pool: idle connections are closed after
+// idle-timeout-secs. How many are kept is fixed (256 for the whole proxy).
 upstreams {
     upstream "backend" {
         target "10.0.1.10:8080"
         connection-pool {
-            max-connections 100
-            max-idle 20
+            idle-timeout-secs 60
         }
     }
 }
@@ -66,13 +66,13 @@ system {
     worker-threads 4
 }
 
-// Upstream connection pool (per upstream)
+// Upstream connection pool: idle connections are closed after
+// idle-timeout-secs. How many are kept is fixed (256 for the whole proxy).
 upstreams {
     upstream "backend" {
         target "10.0.1.10:8080"
         connection-pool {
-            max-connections 200
-            max-idle 50
+            idle-timeout-secs 60
         }
     }
 }
@@ -107,8 +107,6 @@ upstreams {
     upstream "backend" {
         target "127.0.0.1:3000"
         connection-pool {
-            max-connections 500
-            max-idle 100
             idle-timeout-secs 120
         }
     }
@@ -196,13 +194,14 @@ groups:
         annotations:
           summary: "Zentinel CPU usage > 70%"
 
-      - alert: ZentinelConnectionsHigh
-        expr: zentinel_open_connections / zentinel_max_connections > 0.7
+      # 7000 = 70% of limits { max-in-flight-requests 10000 }
+      - alert: ZentinelInFlightHigh
+        expr: zentinel_active_requests > 7000
         for: 2m
         labels:
           severity: warning
         annotations:
-          summary: "Zentinel approaching connection limit"
+          summary: "Zentinel approaching its in-flight request limit"
 
       - alert: ZentinelLatencyHigh
         expr: histogram_quantile(0.99, rate(zentinel_request_duration_seconds_bucket[5m])) > 0.1
@@ -284,6 +283,8 @@ spec:
     - type: Pods
       pods:
         metric:
+          # Not a Zentinel metric: define it in Prometheus Adapter as
+          # sum(rate(zentinel_requests_total[2m])) per pod
           name: zentinel_requests_per_second
         target:
           type: AverageValue

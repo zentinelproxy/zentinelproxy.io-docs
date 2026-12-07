@@ -111,7 +111,6 @@ upstreams {
             healthy-threshold 2
         }
         connection-pool {
-            max-idle 100
             idle-timeout-secs 60
         }
         // Circuit breakers are configured per upstream
@@ -127,10 +126,6 @@ observability {
     metrics {
         enabled #true
         address "0.0.0.0:9090"
-    }
-    logging {
-        level "info"
-        format "json"
     }
 }
 ```
@@ -473,15 +468,17 @@ curl -H "X-Admin-Key: $ADMIN_KEY" http://localhost:8080/admin/upstreams
 Key load balancer metrics:
 
 ```bash
-curl http://localhost:9090/metrics | grep -E "zentinel_(upstream|connections)"
+curl http://localhost:9090/metrics | grep -E "zentinel_(upstream|circuit_breaker)"
 ```
 
 | Metric | Description |
 |--------|-------------|
-| `zentinel_upstream_health` | Health status per target (1=healthy, 0=unhealthy) |
-| `zentinel_upstream_connections_active` | Active connections per target |
-| `zentinel_upstream_requests_total` | Requests per target |
-| `zentinel_upstream_latency_seconds` | Latency per target |
+| `zentinel_circuit_breaker_state` | Breaker state per target (0 closed, 1 open, 2 half-open) |
+| `zentinel_upstream_attempts_total` | Attempts per upstream and route, retries included |
+| `zentinel_upstream_failures_total` | Failed attempts per upstream, route and reason |
+
+Health check results and per-target request counts and latency are not
+exported as metrics.
 
 ## Customizations
 

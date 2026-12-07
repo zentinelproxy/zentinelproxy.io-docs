@@ -830,10 +830,7 @@ upstreams {
     upstream "backend" {
         target "127.0.0.1:3000"
         connection-pool {
-            max-connections 100
-            max-idle 20
             idle-timeout-secs 60
-            max-lifetime-secs 3600
         }
     }
 }
@@ -841,24 +838,18 @@ upstreams {
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `max-connections` | `100` | Maximum connections per target |
-| `max-idle` | `20` | Maximum idle connections to keep |
 | `idle-timeout-secs` | `60` | Close idle connections after |
-| `max-lifetime-secs` | None | Maximum connection lifetime |
 
-### Connection Pool Sizing
+`max-connections`, `max-idle` and `max-lifetime-secs` (or `max-lifetime`) are
+read but not applied: connections to a target are not capped, the idle
+connections kept are a fixed number for the whole proxy (256), not set per
+upstream, and connections are not closed because of their age. From 26.11_5
+the proxy logs each one when the configuration is loaded, `zentinel lint`
+reports it, and `zentinel test --strict` fails on it. Remove the lines.
 
-| Scenario | max-connections | max-idle |
-|----------|-----------------|----------|
-| Low traffic | 20-50 | 5-10 |
-| Medium traffic | 100 | 20 |
-| High traffic | 500+ | 50+ |
-| Long-lived connections | 50 | 10 |
-
-**Guidelines:**
-- `max-connections` = expected peak RPS × average request duration
-- `max-idle` = 20-30% of `max-connections`
-- Set `max-lifetime-secs` if backends have connection limits
+There is no per-upstream connection cap. To protect a backend that accepts few
+connections, bound the requests sent to it with a route
+[rate limit](/configuration/filters/).
 
 ## Timeouts
 
@@ -912,9 +903,7 @@ upstreams {
 
 ## Circuit Breaker
 
-A circuit breaker is configured by default at each upstream scope. If no circuit breaker is configured, default values specified below are used. When an upstream fails to respond up to `failure-threshold` times, it will trip (open) the circuit breaker. After `timeout-seconds`, up to `half-open-max-requests` are allowed concurrently in half-open mode. When `success-threshold` worth of requests are observed, the circuit breaker recloses, and traffic resumes.
-
-> **Critical bug in transitioning to half-open** The upstream-level circuit breaker currently has a bug where after `failure-threshold`, no requests make it to the circuit breaker, and therefore it never enters half-open after `timeout-seconds`. Tracked in [zentinelproxy/zentinel#261](https://github.com/zentinelproxy/zentinel/issues/261). As a workaround for single-backend upstreams that are intermittent (i.e. not load balanced), set `failure-threshold` sufficiently high so the circuit breaker doesn't permanently block.
+Every target of an upstream has a circuit breaker of its own. The `circuit-breaker` block sets the thresholds for all targets of the upstream; without one, the defaults below are used. When a target fails `failure-threshold` times in a row, its breaker trips (opens) and the target is taken out of selection while the other targets keep serving. After `timeout-seconds`, up to `half-open-max-requests` are allowed concurrently in half-open mode. When `success-threshold` requests succeed, the breaker recloses and the target gets traffic again. When every target's breaker is open, the upstream answers `503 Service Unavailable` (from 26.12_1). The state of each breaker is exported as [`zentinel_circuit_breaker_state`](/reference/metrics/#zentinel-circuit-breaker-state).
 
 ```kdl
 upstreams {
@@ -1033,7 +1022,6 @@ upstreams {
             sni "secure.internal"
             client-cert "/etc/zentinel/certs/client.crt"
             client-key "/etc/zentinel/certs/client.key"
-            ca-cert "/etc/zentinel/certs/backend-ca.crt"
         }
     }
 }
@@ -1046,10 +1034,16 @@ upstreams {
 | `sni` | Server Name Indication hostname |
 | `client-cert` | Client certificate for mTLS |
 | `client-key` | Client private key for mTLS |
-| `ca-cert` | CA certificate to verify upstream |
 | `insecure-skip-verify` | Skip certificate verification (testing only) |
 
 **Warning:** Never use `insecure-skip-verify` in production.
+
+An upstream's certificate is verified against the platform's trusted root
+certificates. `ca-cert` in an upstream's `tls` block is read but not applied
+(the file is not read), and from 26.11_5 the proxy, `zentinel lint` and
+`zentinel test --strict` report it. For a backend whose certificate is issued
+by a private CA, add that CA to the system trust store of the host or image
+that runs Zentinel.
 
 ### Complete HTTPS Upstream Example
 
@@ -1114,10 +1108,6 @@ upstreams {
             }
             interval-secs 10
             timeout-secs 5
-        }
-        connection-pool {
-            max-connections 200
-            max-idle 50
         }
     }
 
@@ -1192,7 +1182,6 @@ upstreams {
             sni "payment.internal"
             client-cert "/etc/zentinel/certs/zentinel-client.crt"
             client-key "/etc/zentinel/certs/zentinel-client.key"
-            ca-cert "/etc/zentinel/certs/internal-ca.crt"
         }
         health-check {
             type "http" {
@@ -1205,11 +1194,6 @@ upstreams {
         timeouts {
             connect-secs 5
             request-secs 30
-        }
-        connection-pool {
-            max-connections 50
-            max-idle 10
-            max-lifetime-secs 300
         }
     }
 }
@@ -1225,8 +1209,6 @@ upstreams {
 | `health-check.timeout-secs` | `5` |
 | `health-check.healthy-threshold` | `2` |
 | `health-check.unhealthy-threshold` | `3` |
-| `connection-pool.max-connections` | `100` |
-| `connection-pool.max-idle` | `20` |
 | `connection-pool.idle-timeout-secs` | `60` |
 | `timeouts.connect-secs` | `10` |
 | `timeouts.request-secs` | `60` |

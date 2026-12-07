@@ -130,10 +130,6 @@ observability {
         enabled #true
         address "0.0.0.0:9090"
     }
-    logging {
-        level "info"
-        format "json"
-    }
 }
 
 ```
@@ -375,17 +371,17 @@ routes {
 Key WebSocket metrics:
 
 ```promql
-# Active connections
-zentinel_websocket_connections_active
+# New inspected connections per second
+rate(zentinel_websocket_connections_total[5m])
 
-# Messages per second
-rate(zentinel_websocket_messages_total[5m])
+# Frames per second by direction
+sum by (direction) (rate(zentinel_websocket_frames_total[5m]))
 
-# Connection duration
-histogram_quantile(0.95, zentinel_websocket_connection_duration_seconds_bucket)
+# Frame inspection latency p95
+histogram_quantile(0.95, rate(zentinel_websocket_inspection_duration_seconds_bucket[5m]))
 
-# Blocked frames
-rate(zentinel_agent_ws_blocked_total[5m])
+# Frames an agent dropped or closed the connection on
+sum by (route, decision) (rate(zentinel_websocket_frames_total{decision!="allow"}[5m]))
 ```
 
 ## Multi-Room Chat Example

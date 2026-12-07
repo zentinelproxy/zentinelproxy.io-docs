@@ -208,7 +208,6 @@ waf {
     mode "off"  // required: any other mode fails validation (see above)
     body-inspection {
         inspect-request-body #true
-        inspect-response-body #false
         max-inspection-bytes 1048576
         content-types "application/json" "application/x-www-form-urlencoded" "text/xml"
         decompress #true
@@ -222,7 +221,7 @@ waf {
 | Option | Default | Description |
 |--------|---------|-------------|
 | `inspect-request-body` | `true` | Inspect request bodies |
-| `inspect-response-body` | `false` | Inspect response bodies |
+| `inspect-response-body` | - | Not applied, and reported from 26.11_5: a response body goes to the agents that subscribe to the `response_body` event (`events "response_body"`). Remove the line |
 | `max-inspection-bytes` | `1048576` | Maximum bytes to buffer for inspection |
 | `content-types` | See below | Content types eligible for inspection, as arguments (`content-types "application/json" "text/xml"`) |
 | `decompress` | `false` | Decompress bodies before inspection |
@@ -276,7 +275,6 @@ waf {
 
     body-inspection {
         inspect-request-body #true
-        inspect-response-body #false
         max-inspection-bytes 5242880
         content-types "application/json" "application/xml" "multipart/form-data"
         decompress #true
@@ -340,8 +338,9 @@ Rule sets, paranoia level and exclusions are configured in the agent itself
 ## Metrics
 
 The proxy exports no WAF-specific metrics. Calls to a WAF agent are covered by
-the agent metrics (`zentinel_agent_requests_total`,
-`zentinel_agent_latency_seconds`, `zentinel_agent_timeouts_total`); see
+the agent metrics (`zentinel_agent_latency_seconds`,
+`zentinel_agent_timeouts_total`) and by `zentinel_blocked_requests_total`
+with `reason="agent_blocked"` for blocked requests; see
 [Metrics](/reference/metrics/). Detection details are reported by the agent.
 
 ## Default Values

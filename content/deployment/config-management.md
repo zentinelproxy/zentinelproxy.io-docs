@@ -79,11 +79,15 @@ configs/
 
 ### Environment Variables
 
-Use environment variables for dynamic values:
+Configuration values are not run through environment-variable substitution: a
+`${VAR}` in the file is taken literally (and in a listener or upstream address
+it is a configuration error). Render a per-environment file before deploying,
+for example with `envsubst` or your configuration management tool, and check
+the result with `zentinel test`. The rendered file is ordinary KDL:
 
 ```kdl
 system {
-    worker-threads "0"
+    worker-threads 0
 }
 
 listeners {
@@ -115,11 +119,12 @@ Validate configuration before deployment:
 # Validate syntax
 zentinel validate -c /etc/zentinel/zentinel.kdl
 
-# Check with environment variables
-BACKEND_ADDR=api.example.com:443 zentinel validate -c zentinel.kdl
+# Render a template, then check the result
+envsubst < zentinel.kdl.tmpl > zentinel.kdl
+zentinel test -c zentinel.kdl
 
-# Dry run (parse and show resolved config)
-zentinel config show -c zentinel.kdl
+# Lint for settings that are ignored or risky
+zentinel lint -c zentinel.kdl
 ```
 
 ## Secrets Management

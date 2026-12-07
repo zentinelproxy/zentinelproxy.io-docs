@@ -128,8 +128,6 @@ upstreams {
         }
 
         connection-pool {
-            max-connections 50
-            max-idle 10
             idle-timeout-secs 60
         }
 
@@ -200,11 +198,9 @@ routes {
                     }
                 }
             }
-
-            // Inference-aware routing
-            routing {
-                strategy "least-tokens-queued"
-            }
+            // Which target serves a request is the upstream's
+            // load-balancing setting (least_tokens_queued above), not a
+            // setting of this block
         }
 
         policies {
@@ -265,18 +261,13 @@ routes {
         inference {
             provider "generic"
 
-            // Header that carries the model name
-            model-header "X-Model-Name"
-
+            // The model name is read from the x-model or x-model-id
+            // request header, else from the body's "model" field
             rate-limit {
                 tokens-per-minute 500000
                 burst-tokens 100000
                 // Token estimation when the provider doesn't report tokens
                 estimation-method "chars"  // chars, words, or tiktoken
-            }
-
-            routing {
-                strategy "least-latency"
             }
 
             // Model routing for multi-model deployments
@@ -292,7 +283,6 @@ routes {
             triggers {
                 on-health-failure #true
                 on-budget-exhausted #true
-                on-latency-threshold-ms 5000
                 on-error-codes 502 503 504 429
             }
 
@@ -336,17 +326,13 @@ observability {
         address "0.0.0.0:9090"
         path "/metrics"
         // Inference-specific metrics:
-        // - zentinel_inference_tokens_total (by model, type)
-        // - zentinel_inference_latency_seconds
-        // - zentinel_inference_queue_depth
-        // - zentinel_inference_cost_dollars
+        // - zentinel_inference_input_tokens_total (by route, model)
+        // - zentinel_inference_output_tokens_total (by route, model)
+        // - zentinel_inference_cost_total (by route, model, currency)
         // - zentinel_inference_budget_remaining
     }
 
     logging {
-        level "info"
-        format "json"
-
         access-log {
             enabled #true
             file "/var/log/zentinel/inference-access.log"
@@ -517,13 +503,13 @@ curl -X POST http://localhost:8080/v1/chat/completions \
 ### Check Token Usage
 
 ```bash
-curl http://localhost:9090/metrics | grep inference_tokens
+curl http://localhost:9090/metrics | grep -E "inference_(input|output)_tokens"
 ```
 
 Output:
 ```
-zentinel_inference_tokens_total{model="gpt-4",type="input"} 15
-zentinel_inference_tokens_total{model="gpt-4",type="output"} 42
+zentinel_inference_input_tokens_total{model="gpt-4",namespace="",route="openai-chat",service=""} 15
+zentinel_inference_output_tokens_total{model="gpt-4",namespace="",route="openai-chat",service=""} 42
 ```
 
 ### Check Budget
@@ -532,9 +518,10 @@ zentinel_inference_tokens_total{model="gpt-4",type="output"} 42
 curl http://localhost:9090/metrics | grep budget
 ```
 
-Output:
+Output (the route's `budget` has no `key`, so the tenant is the client
+address):
 ```
-zentinel_inference_budget_remaining{org="org-456"} 9999943
+zentinel_inference_budget_remaining{namespace="",route="openai-chat",service="",tenant="203.0.113.7"} 9999943
 ```
 
 ### Local Inference
@@ -542,7 +529,7 @@ zentinel_inference_budget_remaining{org="org-456"} 9999943
 ```bash
 curl -X POST http://localhost:8080/inference \
   -H "Content-Type: application/json" \
-  -H "X-Model-Name: llama-7b" \
+  -H "x-model: llama-7b" \
   -d '{
     "prompt": "Explain quantum computing in simple terms."
   }'

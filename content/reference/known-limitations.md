@@ -44,14 +44,6 @@ limiter. *Workaround:* build from source with
 `--features distributed-rate-limit`. See
 [Filters: Distributed Rate Limiting](/configuration/filters/#distributed-rate-limiting).
 
-## Namespaces
-
-**The `zentinel_scoped_*` metrics are not emitted.** Metrics with `namespace`
-and `service` labels are not produced. *Workaround:* select a namespace or
-service by the qualified route id in the ordinary metrics, for example
-`zentinel_requests_total{route=~"api:.*"}`. See
-[Metrics: Scoped Metrics](/reference/metrics/#scoped-metrics).
-
 ## Listeners and TLS
 
 **HTTP/3 is not implemented.** A listener with `protocol "h3"` is rejected at
@@ -96,8 +88,9 @@ See [Hot Reload](/configuration/file-format/#what-a-reload-applies).
 ## Process, logging and resource limits
 
 **`logging { level format }` does not change the proxy's output.** The log goes
-to stdout/stderr as plain text at `info`, or `debug` with `--verbose`. A value
-other than `"info"`/`"json"` produces an "Unwired feature" warning. The
+to stdout/stderr as plain text at `info`, or `debug` with `--verbose`. From
+26.11_5 both are reported as not applied whatever their value (logged at load,
+reported by `zentinel lint`, a failure under `zentinel test --strict`). The
 `ZENTINEL_LOG_FORMAT` environment variable has no effect on the proxy either.
 *Workaround:* set `RUST_LOG` (for example `RUST_LOG=warn`). See
 [Observability](/configuration/observability/).

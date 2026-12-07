@@ -182,10 +182,6 @@ observability {
         enabled #true
         address "0.0.0.0:9090"
     }
-    logging {
-        level "info"
-        format "json"
-    }
 }
 ```
 
@@ -375,17 +371,20 @@ zentinel-agent-ratelimit \
 
 ## Cost Tracking
 
-Monitor AI API costs with Prometheus:
+The AI gateway agent's cost estimate is added to the request as a header; it
+is not exported as a metric. On routes with an [`inference`](/examples/inference-routing/)
+block the proxy itself counts tokens and cost:
 
 ```promql
 # Cost per hour
-sum(rate(zentinel_ai_gateway_cost_usd_total[1h])) * 3600
+sum(rate(zentinel_inference_cost_total[1h])) * 3600
 
 # Cost by model
-sum by (model) (rate(zentinel_ai_gateway_cost_usd_total[1h])) * 3600
+sum by (model) (rate(zentinel_inference_cost_total[1h])) * 3600
 
-# Token usage by client
-sum by (client_id) (rate(zentinel_ai_gateway_tokens_total[1h])) * 3600
+# Token usage by route
+sum by (route) (rate(zentinel_inference_input_tokens_total[1h])
+  + rate(zentinel_inference_output_tokens_total[1h])) * 3600
 ```
 
 ## Client Configuration

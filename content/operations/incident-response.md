@@ -56,7 +56,7 @@ systemctl status zentinel
 journalctl -u zentinel --since "5 minutes ago" | grep -i error | tail -20
 
 # Check upstream health
-curl -s localhost:9090/metrics | grep upstream_health
+curl -s localhost:9090/metrics | grep circuit_breaker_state
 
 # Check circuit breakers
 curl -s localhost:9090/metrics | grep circuit_breaker_state
@@ -335,16 +335,16 @@ systemctl restart zentinel
 journalctl -u zentinel | grep ERROR | tail -20
 
 # Check upstreams
-curl -s localhost:9090/metrics | grep upstream_health
+curl -s localhost:9090/metrics | grep circuit_breaker_state
 ```
 
 ### Key Metrics to Check First
 
 1. `zentinel_requests_total{status="5xx"}` - Error count
-2. `zentinel_upstream_health` - Upstream availability
+2. `zentinel_upstream_failures_total` - Upstream failures by reason
 3. `zentinel_request_duration_seconds` - Latency
 4. `zentinel_open_connections` - Connection count
-5. `zentinel_circuit_breaker_state` - Circuit breaker status
+5. `zentinel_circuit_breaker_state` - Circuit breaker state per target (1 = open)
 
 ## See Also
 

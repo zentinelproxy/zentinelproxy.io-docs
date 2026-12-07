@@ -141,7 +141,6 @@ listener "api" {
 listener "h2" {
     address "0.0.0.0:443"
     protocol "h2"
-    max-concurrent-streams 100
     tls {
         cert-file "/etc/zentinel/certs/server.crt"
         key-file "/etc/zentinel/certs/server.key"
@@ -149,9 +148,9 @@ listener "h2" {
 }
 ```
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `max-concurrent-streams` | `100` | Maximum concurrent HTTP/2 streams per connection |
+`max-concurrent-streams` on a listener is read but not applied: the
+listener's HTTP/2 stream limit is not set from it. From 26.11_5 the proxy,
+`zentinel lint` and `zentinel test --strict` report it. Remove the line.
 
 ### Default Route
 
@@ -908,7 +907,7 @@ Each domain must be managed by exactly one ACME block.
 
 #### Cold-start behavior
 
-When an ACME-managed `sni` is configured but its certificate hasn't been issued yet (first start, or storage was wiped), Zentinel does **not** fail to start. It logs a structured warning carrying `listener_id`, `sni_index`, and `primary_domain`, increments the `zentinel_tls_sni_cert_skip_total` counter, and continues. The certificate is loaded automatically once the renewal scheduler completes the challenge flow.
+When an ACME-managed `sni` is configured but its certificate hasn't been issued yet (first start, or storage was wiped), Zentinel does **not** fail to start. It logs a structured warning carrying `listener_id`, `sni_index`, and `primary_domain`, increments the `zentinel_tls_sni_certs_skipped_total` counter, and continues. The certificate is loaded automatically once the renewal scheduler completes the challenge flow.
 
 During the cold-start window, requests to that SNI may be served the listener's default certificate (or a covering wildcard from another `sni` if one exists), which can produce a CN/SAN-mismatch warning in the client. The metric exists so operators can detect tenants stuck in this state — a non-zero value an hour after startup means an issuance is failing and needs investigation.
 
@@ -1475,7 +1474,6 @@ listeners {
         protocol "https"
         request-timeout-secs 60
         keepalive-timeout-secs 120
-        max-concurrent-streams 200
         tls {
             cert-file "/etc/zentinel/certs/fullchain.crt"
             key-file "/etc/zentinel/certs/server.key"
@@ -1536,7 +1534,6 @@ upstreams {
 |---------|---------|
 | `request-timeout-secs` | `60` |
 | `keepalive-timeout-secs` | `75` |
-| `max-concurrent-streams` | `100` |
 | `trusted-proxies` | none (no peer trusted) |
 | `tls.min-version` | `1.2` |
 | `tls.ocsp-stapling` | `true` |

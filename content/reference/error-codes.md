@@ -291,9 +291,9 @@ Error-related metrics:
 
 ```
 zentinel_requests_total{route="api", status="502"}
-zentinel_upstream_failures_total{upstream="backend", reason="connection_refused"}
-zentinel_blocked_requests_total{reason="waf"}
-zentinel_circuit_breaker_state{component="upstream", route="api"}
+zentinel_upstream_failures_total{upstream="backend", route="api", reason="connect_refused"}
+zentinel_blocked_requests_total{reason="agent_blocked"}
+zentinel_circuit_breaker_state{upstream="backend", target="10.0.0.1:8080"}
 ```
 
 ## See Also

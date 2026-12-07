@@ -198,10 +198,6 @@ observability {
         enabled #true
         address "0.0.0.0:9090"
     }
-    logging {
-        level "info"
-        format "json"
-    }
     tracing {
         enabled #true
         service-name "api-gateway"

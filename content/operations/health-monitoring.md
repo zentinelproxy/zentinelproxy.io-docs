@@ -327,8 +327,8 @@ histogram_quantile(0.99,
 sum(rate(zentinel_upstream_failures_total[5m])) by (upstream)
   / sum(rate(zentinel_upstream_attempts_total[5m])) by (upstream)
 
-# Circuit breaker status (1 = open)
-zentinel_circuit_breaker_state{component="upstream"}
+# Circuit breaker state per target (0 = closed, 1 = open, 2 = half-open)
+zentinel_circuit_breaker_state{upstream="backend"}
 
 # Connection pool utilization
 (zentinel_connection_pool_size - zentinel_connection_pool_idle)
@@ -367,11 +367,11 @@ groups:
         annotations:
           summary: "Zentinel error rate above 5%"
 
-      # All upstreams unhealthy
+      # Every target of an upstream has an open breaker
       - alert: ZentinelNoHealthyUpstreams
         expr: |
-          sum(zentinel_circuit_breaker_state{component="upstream"})
-          == count(zentinel_circuit_breaker_state{component="upstream"})
+          count by (upstream) (zentinel_circuit_breaker_state == 1)
+          == count by (upstream) (zentinel_circuit_breaker_state)
         for: 1m
         labels:
           severity: critical
@@ -412,7 +412,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Circuit breaker open for {{ $labels.component }}"
+          summary: "Circuit breaker open for {{ $labels.upstream }} target {{ $labels.target }}"
 
       # High memory usage
       - alert: ZentinelHighMemory

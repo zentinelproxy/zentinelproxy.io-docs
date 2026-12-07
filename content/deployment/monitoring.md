@@ -101,32 +101,27 @@ spec:
 |--------|------|-------------|
 | `zentinel_requests_total` | Counter | Total requests by route, method, status |
 | `zentinel_request_duration_seconds` | Histogram | Request latency distribution |
-| `zentinel_request_size_bytes` | Histogram | Request body size |
-| `zentinel_response_size_bytes` | Histogram | Response body size |
 
 ### Upstream Metrics
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `zentinel_upstream_requests_total` | Counter | Requests per upstream target |
-| `zentinel_upstream_latency_seconds` | Histogram | Upstream response time |
-| `zentinel_upstream_health` | Gauge | Target health (1=healthy, 0=unhealthy) |
-| `zentinel_upstream_connections_active` | Gauge | Active connections per upstream |
+| `zentinel_upstream_attempts_total` | Counter | Attempts per upstream and route, retries included |
+| `zentinel_upstream_failures_total` | Counter | Failed attempts per upstream, route and reason |
+| `zentinel_circuit_breaker_state` | Gauge | Breaker state per upstream target (0 closed, 1 open, 2 half-open) |
 
 ### Agent Metrics
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `zentinel_agent_duration_seconds` | Histogram | Agent processing time |
-| `zentinel_agent_errors_total` | Counter | Agent errors by type |
-| `zentinel_agent_decisions_total` | Counter | Agent decisions (allow/block) |
+| `zentinel_blocked_requests_total` | Counter | Refused requests by reason (`agent_blocked` for an agent's block) |
+| `zentinel_agent_body_time_exceeded_total` | Counter | Streamed bodies whose agents ran out of `body-agent-time-ms` |
 
 ### System Metrics
 
 | Metric | Type | Description |
 |--------|------|-------------|
-| `zentinel_connections_active` | Gauge | Active client connections |
-| `zentinel_connections_total` | Counter | Total connections |
+| `zentinel_active_requests` | Gauge | Requests in progress |
 | `process_cpu_seconds_total` | Counter | CPU usage |
 | `process_resident_memory_bytes` | Gauge | Memory usage |
 
@@ -173,11 +168,12 @@ histogram_quantile(0.99, rate(zentinel_request_duration_seconds_bucket[5m]))
 ### Upstream Health
 
 ```promql
-# Unhealthy upstreams
-zentinel_upstream_health == 0
+# Targets with an open circuit breaker
+zentinel_circuit_breaker_state == 1
 
-# Upstream latency p95
-histogram_quantile(0.95, rate(zentinel_upstream_latency_seconds_bucket[5m]))
+# Upstream failure rate
+sum by (upstream) (rate(zentinel_upstream_failures_total[5m]))
+  / sum by (upstream) (rate(zentinel_upstream_attempts_total[5m]))
 ```
 
 ## Alerting Rules
@@ -213,13 +209,13 @@ groups:
 
       # Upstream down
       - alert: ZentinelUpstreamDown
-        expr: zentinel_upstream_health == 0
+        expr: zentinel_circuit_breaker_state == 1
         for: 1m
         labels:
           severity: critical
         annotations:
-          summary: "Upstream target is down"
-          description: "{{ $labels.upstream }}/{{ $labels.target }} is unhealthy"
+          summary: "Upstream target has its circuit breaker open"
+          description: "{{ $labels.upstream }}/{{ $labels.target }} is taken out of selection"
 
       # No requests
       - alert: ZentinelNoTraffic
@@ -232,15 +228,6 @@ groups:
           summary: "No traffic to Zentinel"
           description: "Zentinel has received no requests in 5 minutes"
 
-      # Agent errors
-      - alert: ZentinelAgentErrors
-        expr: rate(zentinel_agent_errors_total[5m]) > 0
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Agent errors detected"
-          description: "Agent {{ $labels.agent }} has errors"
 
       # High memory
       - alert: ZentinelHighMemory
@@ -311,11 +298,11 @@ groups:
       ]
     },
     {
-      "title": "Upstream Health",
+      "title": "Circuit Breakers",
       "type": "stat",
       "gridPos": {"x": 12, "y": 8, "w": 6, "h": 8},
       "targets": [{
-        "expr": "zentinel_upstream_health",
+        "expr": "zentinel_circuit_breaker_state",
         "legendFormat": "{{upstream}}/{{target}}"
       }]
     }

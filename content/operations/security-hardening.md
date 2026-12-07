@@ -203,11 +203,17 @@ upstreams {
             sni "backend.internal"
             client-cert "/etc/zentinel/certs/client.crt"
             client-key "/etc/zentinel/certs/client.key"
-            ca-cert "/etc/zentinel/certs/backend-ca.crt"
         }
     }
 }
 ```
+
+The upstream's certificate is verified against the platform's trusted root
+certificates. `ca-cert` in an upstream's `tls` block is read but not applied
+(the file is not read), and from 26.11_5 the proxy, `zentinel lint` and
+`zentinel test --strict` report it. For a backend whose certificate is issued
+by a private CA, add that CA to the system trust store of the host or image
+that runs Zentinel.
 
 See [mTLS to Upstreams](/configuration/upstreams/#mtls-to-upstream) for detailed configuration.
 
@@ -396,10 +402,6 @@ upstreams {
 }
 
 observability {
-    logging {
-        level "info"
-        format "json"
-    }
     metrics {
         enabled #true
         address "0.0.0.0:9090"

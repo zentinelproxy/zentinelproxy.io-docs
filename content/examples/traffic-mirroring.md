@@ -315,11 +315,12 @@ upstreams {
 }
 
 routes {
-    // External traffic: production → canary (10% sample)
+    // External traffic: production → canary (10% sample). There is no
+    // negated header match; requests with the internal header are taken
+    // by the higher-priority route below.
     route "public-api" {
         matches {
             path-prefix "/api/"
-            header name="X-Internal-Test" invert=#true
         }
         upstream "production"
 
@@ -331,6 +332,7 @@ routes {
 
     // Internal traffic: production → staging (100%)
     route "internal-api" {
+        priority "high"
         matches {
             path-prefix "/api/"
             header name="X-Internal-Test" value="enabled"
@@ -761,11 +763,6 @@ observability {
     metrics {
         enabled #true
         address "0.0.0.0:9090"
-    }
-
-    logging {
-        level "info"
-        format "json"
     }
 }
 ```

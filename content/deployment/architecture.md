@@ -275,16 +275,10 @@ agent "auth" type="auth" {
 
 ### 4. Monitor Agent Health
 
-Export metrics for alerting:
+Agent health is not exported as a metric: the proxy logs an agent it cannot
+reach and handles the request by the filter's `failure-mode`. Watch the rate
+of requests agents refuse:
 
-```
-# HELP zentinel_agent_health Agent health status
-# TYPE zentinel_agent_health gauge
-zentinel_agent_health{agent="auth"} 1
-zentinel_agent_health{agent="waf"} 0
-
-# HELP zentinel_agent_latency_seconds Agent call latency
-# TYPE zentinel_agent_latency_seconds histogram
-zentinel_agent_latency_seconds_bucket{agent="auth",le="0.01"} 9823
-zentinel_agent_latency_seconds_bucket{agent="auth",le="0.05"} 9901
+```promql
+sum(rate(zentinel_blocked_requests_total{reason="agent_blocked"}[5m]))
 ```

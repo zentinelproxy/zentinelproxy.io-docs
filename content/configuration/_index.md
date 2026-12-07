@@ -102,10 +102,6 @@ cache {
 }
 
 observability {
-    logging {
-        level "info"
-        format "json"
-    }
     metrics {
         enabled #true
         address "0.0.0.0:9090"

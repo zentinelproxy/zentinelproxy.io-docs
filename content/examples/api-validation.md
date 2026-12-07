@@ -4,7 +4,7 @@ weight = 3
 updated = 2026-10-20
 +++
 
-Validate API requests and responses against JSON schemas or OpenAPI specifications at the proxy layer. This example demonstrates contract validation, ensuring all API traffic conforms to your API specifications.
+Validate API requests against JSON schemas or OpenAPI specifications at the proxy layer. This example demonstrates contract validation, ensuring request bodies conform to your API specifications. Responses are not validated.
 
 ## Use Case
 
@@ -13,7 +13,6 @@ Validate API requests and responses against JSON schemas or OpenAPI specificatio
 - Provide clear validation errors to clients
 - Support both OpenAPI specs and inline JSON schemas
 - Catch malformed requests early
-- Validate response shapes in development
 
 ## Architecture
 
@@ -191,11 +190,13 @@ routes {
 
 ### Request and Response Validation
 
-Validate both directions for development/testing:
+Requests are validated; responses are not. `validate-responses #true` is a
+configuration error from 26.12_1 (before, it was accepted and did nothing),
+and a `response-schema` is read but not used. Strict request validation:
 
 ```kdl
 routes {
-    // User profile with bidirectional validation
+    // User profile with strict request validation
     route "profile" {
         priority 100
         matches {
@@ -207,7 +208,6 @@ routes {
 
         api-schema {
             validate-requests #true
-            validate-responses #true  // Enable in dev/staging
             strict-mode #true
 
             request-schema {
@@ -228,36 +228,6 @@ routes {
                     }
                 }
                 minProperties 1
-            }
-
-            response-schema {
-                type "object"
-                properties {
-                    id {
-                        type "string"
-                        format "uuid"
-                    }
-                    email {
-                        type "string"
-                        format "email"
-                    }
-                    username { type "string" }
-                    display_name { type "string" }
-                    bio { type "string" }
-                    avatar_url {
-                        type "string"
-                        format "uri"
-                    }
-                    created_at {
-                        type "string"
-                        format "date-time"
-                    }
-                    updated_at {
-                        type "string"
-                        format "date-time"
-                    }
-                }
-                required "id" "email" "username" "created_at"
             }
         }
 
@@ -553,17 +523,9 @@ curl -X POST http://localhost:8080/api/register \
 
 ### Response Validation
 
-Enable response validation in the route's `api-schema` block:
-
-```fragment,kdl
-// inside a route
-api-schema {
-    schema-file "/etc/zentinel/schemas/api.yaml"
-    validate-responses #true
-}
-```
-
-**Only enable in development/staging** - adds latency and memory usage.
+Responses are not validated. From 26.12_1 `validate-responses #true` in an
+`api-schema` block is a configuration error; before, it was accepted and had
+no effect. Leave it out (or set `#false`).
 
 ### Strict Mode
 

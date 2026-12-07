@@ -84,7 +84,7 @@ routes {
 
 upstreams {
     upstream "backend" {
-        target "127.0.0.1:3000" weight=1.5
+        target "127.0.0.1:3000" weight=2   // integer, no quotes
 
         // Null values (#null)
         health-check #null

@@ -85,11 +85,10 @@ system {
 
 listeners {
     listener "id" {
-        address "0.0.0.0:8080"
-        protocol "http"                    // http, https, h2, h3
+        address "0.0.0.0:8443"
+        protocol "https"                   // http, https or h2 (h3 is rejected); tls needs https or h2
         request-timeout-secs 60
         keepalive-timeout-secs 75
-        max-concurrent-streams 100
         default-route "default"            // id of a route below
 
         tls {
@@ -126,7 +125,7 @@ upstreams {
 | `protocol` | string | Required | Protocol type |
 | `request-timeout-secs` | int | `60` | Request timeout |
 | `keepalive-timeout-secs` | int | `75` | Keep-alive timeout |
-| `max-concurrent-streams` | int | `100` | HTTP/2 max streams |
+| `max-concurrent-streams` | int | - | Not applied; reported by the proxy, `test --strict` and `lint` from 26.11_5 |
 | `default-route` | string | - | Default route ID |
 
 ### TLS Options
@@ -218,7 +217,6 @@ routes {
         service-type "web"                 // web, api, static, builtin
         builtin-handler "health"           // For service-type=builtin
         filters "auth" "ratelimit"
-        waf-enabled #false
 
         policies {
             timeout-secs 30
@@ -290,7 +288,7 @@ upstreams {
 | `service-type` | string | `web` | Service type |
 | `builtin-handler` | string | - | Built-in handler name |
 | `filters` | list | - | Filter chain |
-| `waf-enabled` | bool | `false` | Enable WAF |
+| `waf-enabled` | bool | `false` | Not applied; reported by the proxy, `test --strict` and `lint` from 26.11_5. A route's traffic is inspected by the agents its `filters` list |
 
 ## Upstreams Block
 
@@ -327,10 +325,7 @@ upstreams {
         }
 
         connection-pool {
-            max-connections 100
-            max-idle 20
             idle-timeout-secs 60
-            max-lifetime-secs 3600
         }
 
         timeouts {
@@ -344,7 +339,6 @@ upstreams {
             sni "backend.internal"
             client-cert "/path/to/cert.pem"
             client-key "/path/to/key.pem"
-            ca-cert "/path/to/ca.pem"
             insecure-skip-verify #false
         }
     }

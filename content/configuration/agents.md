@@ -477,7 +477,6 @@ waf {
     mode "off"   // required; inspection is done by the agents
     body-inspection {
         inspect-request-body #true
-        inspect-response-body #false
         max-inspection-bytes 1048576   // 1MB
         content-types "application/json" "application/x-www-form-urlencoded" "text/xml"
         decompress #true
@@ -491,7 +490,7 @@ waf {
 | Option | Default | Description |
 |--------|---------|-------------|
 | `inspect-request-body` | `true` | Enable request body inspection (without a `waf` block, bodies are not inspected) |
-| `inspect-response-body` | `false` | Enable response body inspection |
+| `inspect-response-body` | - | Not applied, and reported from 26.11_5: a response body goes to the agents that subscribe to the `response_body` event (`events "response_body"`). Remove the line |
 | `max-inspection-bytes` | `1048576` | Max bytes to buffer for inspection |
 | `content-types` | See below | Content types eligible for inspection |
 | `decompress` | `false` | Decompress bodies before inspection |
@@ -968,10 +967,10 @@ Agent-related metrics:
 
 | Metric | Description |
 |--------|-------------|
-| `zentinel_agent_requests_total` | Agent calls by agent and status |
-| `zentinel_agent_duration_seconds` | Agent call latency |
-| `zentinel_agent_errors_total` | Agent errors |
-| `zentinel_agent_timeouts_total` | Agent timeouts |
+| `zentinel_agent_timeouts_total` | Agent timeouts, by agent and event |
+| `zentinel_blocked_requests_total` | Refused requests by reason: `agent_blocked`, `agent_response_blocked`, `agent_response_body_blocked` |
+| `zentinel_agent_body_chunks_total` | Request body chunks streamed to body agents, by route |
+| `zentinel_agent_body_time_exceeded_total` | Bodies whose agents spent their `body-agent-time-ms`, by route and failure mode |
 
 ## Configuration Validation
 

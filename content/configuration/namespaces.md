@@ -445,8 +445,20 @@ zentinel_request_duration_seconds_bucket{route="payments:checkout:process", meth
 sum(rate(zentinel_requests_total{route=~"payments:.*"}[5m])) by (route)
 ```
 
-The `zentinel_scoped_*` metrics (with `namespace` and `service` labels) are
-not emitted.
+From 26.11_13 the same requests are also counted in the `zentinel_scoped_*`
+metrics, labelled with the `namespace` and `service` of the route (both empty
+for a global route):
+
+```
+zentinel_scoped_requests_total{namespace="api", service="users", route="api:users:list", method="GET", status="200"}
+```
+
+```promql
+sum(rate(zentinel_scoped_requests_total{namespace="payments"}[5m])) by (service)
+```
+
+See [Metrics: Scoped Metrics](/reference/metrics/#scoped-metrics) for the
+full list.
 
 ### Access Logs
 

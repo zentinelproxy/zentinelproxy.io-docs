@@ -333,7 +333,9 @@ The inline schema is converted to JSON Schema and compiled at startup. It follow
 
 ##### Request and Response Validation
 
-Configure separate validation for requests and responses:
+Requests are validated; responses are not. `validate-responses #true` is a
+configuration error from 26.12_1 (before, it was accepted and did nothing),
+and a `response-schema` is read but not used. Strict mode on a request schema:
 
 ```kdl
 route "user-profile" {
@@ -344,7 +346,6 @@ route "user-profile" {
     service-type "api"
     api-schema {
         validate-requests #true
-        validate-responses #true  // Enable response validation
         strict-mode #true          // Reject additional properties
 
         // Schema for profile updates
@@ -366,37 +367,6 @@ route "user-profile" {
                 }
             }
             minProperties 1  // At least one field required
-        }
-
-        // Schema for profile responses
-        response-schema {
-            type "object"
-            properties {
-                id {
-                    type "string"
-                    format "uuid"
-                }
-                email {
-                    type "string"
-                    format "email"
-                }
-                username { type "string" }
-                display_name { type "string" }
-                bio { type "string" }
-                avatar_url {
-                    type "string"
-                    format "uri"
-                }
-                created_at {
-                    type "string"
-                    format "date-time"
-                }
-                updated_at {
-                    type "string"
-                    format "date-time"
-                }
-            }
-            required "id" "email" "username" "created_at"
         }
     }
 }
@@ -491,9 +461,9 @@ route "create-order" {
 |--------|---------|-------------|
 | `schema-file` | None | Path to OpenAPI/Swagger spec file (YAML or JSON) |
 | `request-schema` | None | Inline JSON Schema for request validation |
-| `response-schema` | None | Inline JSON Schema for response validation |
+| `response-schema` | None | Read but not used: responses are not validated |
 | `validate-requests` | `true` | Enable request body validation |
-| `validate-responses` | `false` | Enable response body validation |
+| `validate-responses` | `false` | Must be `#false`: responses are not validated, and `#true` is a configuration error from 26.12_1 |
 | `strict-mode` | `false` | Reject additional properties not in schema |
 
 ##### Validation Error Responses
@@ -560,8 +530,7 @@ The schema file is monitored for changes and automatically reloaded (if hot-relo
   and larger ones get `413`. Before 26.10_5 a body over 64 KiB could not be
   forwarded after validation: 26.10_4 answered `413`, earlier releases let the
   upstream time out
-- Response validation requires buffering the full response body
-- Use `validate-responses` only in development/testing environments
+- Responses are not validated
 - For high-throughput APIs, consider validating only critical endpoints
 
 ##### Best Practices
@@ -649,15 +618,10 @@ route "api" {
 
 Apply filters in order. Filters are defined in the top-level `filters` block.
 
-Enable WAF shorthand:
-
-```kdl
-route "api" {
-    matches { path-prefix "/api/" }
-    upstream "backend"
-    waf-enabled #true
-}
-```
+To inspect a route's traffic with a WAF, list a filter for the WAF agent in
+`filters`. `waf-enabled` is read but not applied: it does not change how the
+route's requests are handled. From 26.11_5 the proxy, `zentinel lint` and
+`zentinel test --strict` report it; remove the line. See [WAF](/configuration/waf/).
 
 ## Route Policies
 
@@ -837,7 +801,7 @@ Before this was implemented, `max-attempts` bounded upstream *peer-selection* at
 
 ## Circuit Breaker
 
-> **Not supported at route scope.** The route-level `circuit-breaker` block is dropped by the KDL parser (the proxy logs `Unrecognized directive in route block (will be ignored)` for it). Configure circuit breaking at the **upstream** level instead — the `circuit-breaker` block inside `upstream { ... }` is parsed and configurable as of [zentinelproxy/zentinel#267](https://github.com/zentinelproxy/zentinel/pull/267). The block below shows the parsed keys inside an upstream. (Note: recovery from the open state has a known bug — see [zentinelproxy/zentinel#261](https://github.com/zentinelproxy/zentinel/issues/261).)
+> **Not supported at route scope.** The route-level `circuit-breaker` block is dropped by the KDL parser (the proxy logs `Unrecognized directive in route block (will be ignored)` for it). Configure circuit breaking at the **upstream** level instead — the `circuit-breaker` block inside `upstream { ... }` is parsed and configurable as of [zentinelproxy/zentinel#267](https://github.com/zentinelproxy/zentinel/pull/267). The block below shows the parsed keys inside an upstream.
 
 ```kdl
 upstream "backend" {
