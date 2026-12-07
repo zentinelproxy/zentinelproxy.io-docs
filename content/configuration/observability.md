@@ -305,7 +305,6 @@ The metrics endpoint is served by a **dedicated HTTP listener** on `address`, se
 | `zentinel_agent_duration_seconds` | Histogram | Agent call latency |
 | `zentinel_agent_errors_total` | Counter | Agent errors |
 | `zentinel_agent_timeouts_total` | Counter | Agent timeouts |
-| `zentinel_agent_circuit_breaker_state` | Gauge | Circuit breaker state (0=closed, 1=open, 2=half-open) |
 
 #### Connection Metrics
 
