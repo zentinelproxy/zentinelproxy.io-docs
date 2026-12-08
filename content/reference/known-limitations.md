@@ -82,6 +82,9 @@ agent filter. See [Agents: Failure Mode](/configuration/agents/#failure-mode).
 
 **`listeners`, `system`, `observability` and `cache` need a restart.** A
 reload that changes them logs a warning naming the block and applies the rest.
+A listener's certificates are the exception: a reload re-reads their files and,
+from 26.12_9, applies changed `cert-file`, `key-file`, `sni`, `sni-certs` and
+`allow-sni-overlaps` settings when nothing else about the listener changed.
 See [Hot Reload](/configuration/file-format/#what-a-reload-applies).
 
 

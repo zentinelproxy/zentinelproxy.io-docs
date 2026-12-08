@@ -532,7 +532,7 @@ ahead.
 | `namespaces` | Applied, through the blocks they expand into |
 | `limits` | Applied: read per request and per connection |
 | `rate-limits` | Applied: limiters rebuilt; unchanged ones keep their buckets |
-| `listeners` | **Restart required**: listeners are bound at startup (certificates are reloaded on `SIGHUP`) |
+| `listeners` | **Restart required**, except for certificates: listeners are bound at startup. A listener's certificate files are re-read, and from 26.12_9 its changed certificate settings are applied (see below) |
 | `system` | **Restart required**: worker threads and process-level settings are fixed at startup |
 | `observability` | **Restart required**: logging, access/error/audit logs, metrics and tracing are set up at startup |
 | `cache` | **Restart required**: cache storage (backend, size, disk path) is configured once at startup |
@@ -541,6 +541,29 @@ Before 26.10_11 a route added or changed by a reload kept no error pages, API
 schema validator or static file server (a static route added by a reload
 served without its files), and changes to `observability` and `cache` were
 ignored without a warning.
+
+#### Listener certificates {#listener-certificates}
+
+Every reload re-reads the certificate files of the TLS listeners, so a
+certificate replaced on disk under the same path is served from the next
+handshake. Before 26.12_9 only a `SIGHUP` did this: a reload started by
+`auto-reload` logged `All certificates reloaded successfully` with
+`success_count=0` and changed nothing.
+
+From 26.12_9 a reload also applies changed certificate settings: `cert-file`,
+`key-file`, the `sni` blocks, `sni-certs` folders and `allow-sni-overlaps`. This
+works when the listener keeps the name, address and protocol it was bound with
+at startup and nothing else in its `tls` block changes. The listener logs
+`Listener certificates updated by reload`; if the new certificates cannot be
+loaded, it logs an error and keeps serving the previous ones. Before 26.12_9
+any change to a listener's `tls` block logged the restart warning.
+
+Every other listener change still needs a restart: adding or removing a
+listener, its address or protocol, and the other TLS settings (`min-version`,
+`max-version`, `cipher-suite`, `ca-file`, `client-auth`, `session-resumption`,
+`ocsp-stapling`, `acme`). When one of these changes, the listener's certificate
+changes are not applied either, and the reload logs the restart warning for
+`listeners`.
 
 ## Next Steps
 
