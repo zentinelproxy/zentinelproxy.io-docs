@@ -158,6 +158,23 @@ route "api" {
 | `exclude-extensions` | `[]` | File extensions to skip caching (without dot) |
 | `exclude-paths` | `[]` | Path glob patterns to skip caching |
 
+### Responses over `max-size-bytes`
+
+A response whose `Content-Length` is over the route's `max-size-bytes` is sent
+to the client and not stored. From 26.12_10 the proxy remembers its key (at
+most 16384 keys per process, least recently used dropped first, emptied by a
+restart). Later requests for it skip the cache and go to the upstream as the
+client sent them, so a `HEAD`, `Range` or conditional request no longer
+fetches the whole body. These requests show `fwd=bypass; detail=too-large` in
+`Cache-Status` and are counted in `zentinel_cache_too_large_predicted_total`.
+
+- A reload that raises `max-size-bytes` above the value a key was refused
+  under makes it cacheable again at once.
+- When a response that skipped the cache turns out to be within the limit,
+  the key is dropped.
+- A response with a `Vary` field is not remembered, and neither is a refusal
+  for another reason, such as `no-store`.
+
 ### Cacheable Methods
 
 Specify which HTTP methods are cacheable:
@@ -373,6 +390,7 @@ one member in a tiered deployment, check your version.
 | `fwd=bypass` | Caching bypassed |
 | `fwd=bypass; detail=method` | Bypassed due to non-cacheable method |
 | `fwd=bypass; detail=disabled` | Bypassed because caching is disabled |
+| `fwd=bypass; detail=too-large` | Skipped the cache because the key is remembered as too large for `max-size-bytes` (from 26.12_10) |
 
 ## Tiered Caching (Origin Shield)
 
@@ -647,6 +665,7 @@ Cache-related metrics:
 | `zentinel_cache_memory_hits_total` | Hits served from the memory tier |
 | `zentinel_cache_disk_hits_total` | Hits served from the disk tier |
 | `zentinel_cache_not_stored_total` | Responses not stored, by `route` and `reason` |
+| `zentinel_cache_too_large_predicted_total` | Requests that skipped the cache because their key is remembered as too large, by `route` (from 26.12_10) |
 | `zentinel_cache_purges_recorded_total` | Purges recorded, by `kind` |
 | `zentinel_cache_purges_dropped_total` | Purges dropped at the limit, by `kind` |
 | `zentinel_cache_hits_invalidated_total` | Hits treated as misses because of a purge, by `reason` |

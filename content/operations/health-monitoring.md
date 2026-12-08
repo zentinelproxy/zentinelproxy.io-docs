@@ -329,10 +329,6 @@ sum(rate(zentinel_upstream_failures_total[5m])) by (upstream)
 
 # Circuit breaker state per target (0 = closed, 1 = open, 2 = half-open)
 zentinel_circuit_breaker_state{upstream="backend"}
-
-# Connection pool utilization
-(zentinel_connection_pool_size - zentinel_connection_pool_idle)
-  / zentinel_connection_pool_size
 ```
 
 ### System Metrics

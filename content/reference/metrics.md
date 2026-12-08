@@ -1,10 +1,19 @@
 +++
 title = "Metrics Reference"
 weight = 4
-updated = 2026-12-07
+updated = 2026-12-08
 +++
 
 Prometheus metrics exposed by Zentinel for monitoring and alerting.
+
+{% callout(type="note") %}
+Before 26.12_10, eleven registered metrics were never recorded: the agent
+latency and timeout metrics, the body size histograms, the TLS handshake
+histogram, and the system metrics. They were listed in `/metrics` but empty or
+at zero. They are recorded from 26.12_10. The connection pool metrics
+(`zentinel_connection_pool_size`, `_idle`, `_acquired_total`) were removed in
+26.12_10: Pingora keeps the upstream pools and does not expose their size.
+{% end %}
 
 ## Metrics Endpoint
 
@@ -118,7 +127,7 @@ zentinel_active_requests > 1000
 
 ### zentinel_request_body_size_bytes
 
-Request body size histogram.
+Request body size histogram: the body bytes read from the client, once per request (from 26.12_10).
 
 | Type | Labels | Description |
 |------|--------|-------------|
@@ -128,7 +137,7 @@ Request body size histogram.
 
 ### zentinel_response_body_size_bytes
 
-Response body size histogram.
+Response body size histogram: the body bytes written to the client, once per request, including responses the proxy or the cache wrote itself (from 26.12_10).
 
 | Type | Labels | Description |
 |------|--------|-------------|
@@ -244,17 +253,15 @@ zentinel_circuit_breaker_state{upstream="backend"} > 0
 
 ### zentinel_agent_latency_seconds
 
-Agent call latency histogram.
+Agent call latency histogram, observed for every agent call that returned, with an answer or an error (from 26.12_10).
 
 | Type | Labels | Description |
 |------|--------|-------------|
 | Histogram | `agent`, `event` | Agent call duration |
 
-**Event values:**
-- `on_request_headers`
-- `on_request_body`
-- `on_response_headers`
-- `on_response_body`
+**Event values:** `request-headers`, `request-body`, `response-headers`,
+`response-body`, `websocket-frame`, `guardrail`. The `agent` label is the
+agent's id.
 
 **Example queries:**
 ```promql
@@ -269,7 +276,7 @@ rate(zentinel_agent_latency_seconds_sum[5m])
 
 ### zentinel_agent_timeouts_total
 
-Agent call timeouts.
+Agent calls cut off by their timeout, with the same labels as `zentinel_agent_latency_seconds` (from 26.12_10). A call that gave up waiting for a free call slot is not counted here.
 
 | Type | Labels | Description |
 |------|--------|-------------|
@@ -304,53 +311,17 @@ Requests the proxy refused before or instead of proxying them, by reason.
 
 The counter has no `agent` label.
 
-## Connection Pool Metrics
-
-### zentinel_connection_pool_size
-
-Total connections in pool.
-
-| Type | Labels | Description |
-|------|--------|-------------|
-| Gauge | `upstream` | Total connections |
-
-### zentinel_connection_pool_idle
-
-Idle connections in pool.
-
-| Type | Labels | Description |
-|------|--------|-------------|
-| Gauge | `upstream` | Idle connections |
-
-### zentinel_connection_pool_acquired_total
-
-Connections acquired from pool.
-
-| Type | Labels | Description |
-|------|--------|-------------|
-| Counter | `upstream` | Total acquisitions |
-
-**Example queries:**
-```promql
-# Pool utilization
-(zentinel_connection_pool_size - zentinel_connection_pool_idle)
-  / zentinel_connection_pool_size
-
-# Connection acquisition rate
-rate(zentinel_connection_pool_acquired_total[5m])
-```
-
 ## TLS Metrics
 
 ### zentinel_tls_handshake_duration_seconds
 
-TLS handshake duration.
+TLS handshake duration for every TLS connection the listeners accept (from 26.12_10). It runs from the accepted connection to the finished handshake, so it includes the wait for the client's ClientHello. Failed handshakes are not recorded.
 
 | Type | Labels | Description |
 |------|--------|-------------|
 | Histogram | `version` | Handshake duration |
 
-**Version values:** `TLS1.2`, `TLS1.3`
+**Version values:** `TLSv1_2`, `TLSv1_3`
 
 ### zentinel_tls_ocsp_fetch_total
 
@@ -378,7 +349,7 @@ Certificates on a listener currently served with a valid OCSP staple (from
 
 ### zentinel_memory_usage_bytes
 
-Process memory usage.
+Resident memory of the Zentinel process, read every 5 seconds (from 26.12_10).
 
 | Type | Labels | Description |
 |------|--------|-------------|
@@ -386,15 +357,15 @@ Process memory usage.
 
 ### zentinel_cpu_usage_percent
 
-CPU usage percentage.
+CPU usage of the Zentinel process, read every 5 seconds (from 26.12_10).
 
 | Type | Labels | Description |
 |------|--------|-------------|
-| Gauge | - | CPU usage 0-100 |
+| Gauge | - | Percent of one core; above 100 when the process uses more than one |
 
 ### zentinel_open_connections
 
-Open connections count.
+Client connections the proxy is serving, read every 5 seconds (from 26.12_10).
 
 | Type | Labels | Description |
 |------|--------|-------------|
