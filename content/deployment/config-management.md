@@ -411,9 +411,6 @@ Zentinel supports configuration reload without restart:
 ```bash
 # Send SIGHUP to reload configuration
 kill -HUP $(pidof zentinel)
-
-# Or use the admin API
-curl -X POST http://localhost:9090/admin/reload
 ```
 
 ### What Can Be Reloaded
@@ -423,9 +420,12 @@ curl -X POST http://localhost:9090/admin/reload
 | Routes | Yes | - |
 | Upstreams | Yes | - |
 | Agent config | Yes | - |
-| TLS certificates | Yes | - |
-| Listeners (new) | - | Yes |
+| TLS certificate files | Yes | - |
+| Listener certificate settings (`cert-file`, `key-file`, `sni`, `sni-certs`, `allow-sni-overlaps`) | Yes, from 26.12_9 | Before 26.12_9 |
+| Other listener settings (address, protocol, TLS versions, client auth), new listeners | - | Yes |
 | Worker threads | - | Yes |
+
+The full list is in [What a reload applies](/configuration/file-format/#what-a-reload-applies).
 
 ### Reload Workflow
 

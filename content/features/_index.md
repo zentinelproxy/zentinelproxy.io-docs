@@ -303,7 +303,7 @@ Zentinel is a security-first reverse proxy built on [Cloudflare's Pingora](https
 - Multiple certificates per listener
 - Wildcard certificate support (`*.api.example.com`)
 - Default certificate fallback
-- Certificate hot-reload on SIGHUP
+- Certificate hot-reload on configuration reload
 - OCSP stapling
 - Modern cipher suites
 

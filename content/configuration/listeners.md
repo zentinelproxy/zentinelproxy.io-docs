@@ -664,8 +664,8 @@ A pair is a certificate and a key sharing a stem — `example.com.crt` alongside
 
 #### Reload modes
 
-- **`off`** — scanned once at startup, and again on `SIGHUP` along with the
-  rest of the configuration.
+- **`off`** — scanned once at startup, and again on every configuration
+  reload (before 26.12_9, only on `SIGHUP`).
 - **`interval`** — rescanned every `reload-interval`. Predictable, and works on
   filesystems that report no change events, such as some network mounts.
 - **`watch`** — rescanned when the folder changes, so a renewed certificate is
@@ -790,7 +790,8 @@ visible; alert on it.
 
 ### Certificate Hot Reload
 
-All SNI certificates are reloaded during configuration reload:
+A configuration reload re-reads the certificate files of every TLS listener,
+the default certificate and the `sni` ones:
 
 ```bash
 # Update certificates
@@ -802,6 +803,14 @@ kill -HUP $(cat /var/run/zentinel.pid)
 ```
 
 Connections in progress continue with old certificates. New connections use updated certificates.
+
+From 26.12_9 a reload also applies changed certificate settings of a bound
+listener: new `cert-file` or `key-file` paths, added, changed or removed `sni`
+blocks, `sni-certs` folders and `allow-sni-overlaps`. The listener's name,
+address and protocol, and the rest of its `tls` block, must stay as they were
+at startup. A change to the TLS versions, cipher suites, `ca-file`,
+`client-auth`, `session-resumption`, `ocsp-stapling` or `acme` still needs a
+restart. See [What a reload applies](../file-format/#listener-certificates).
 
 ### Per-SNI ACME (Multi-tenant TLS) {#per-sni-acme}
 
@@ -1451,7 +1460,9 @@ tls {
 
 ### Certificate Reload
 
-Certificates are reloaded on configuration reload (SIGHUP):
+Certificates are reloaded on every configuration reload (`SIGHUP`, or a file
+change with `auto-reload`), and changed certificate paths are applied from
+26.12_9 (see [Certificate Hot Reload](#certificate-hot-reload)):
 
 ```bash
 # Update certificates, then reload

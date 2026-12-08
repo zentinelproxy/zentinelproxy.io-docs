@@ -7,7 +7,7 @@ description = "Run Zentinel as a Kubernetes Gateway API implementation with the 
 `zentinel-gateway` is a Kubernetes controller that implements the [Gateway API](https://gateway-api.sigs.k8s.io/). It watches Gateway API resources (and `Ingress` objects of class `zentinel`), translates them into a Zentinel configuration, and hands that configuration to a Zentinel proxy running next to it.
 
 {% callout(type="warning", title="Early-stage implementation") %}
-The controller covers the core HTTP routing path and is still working towards full Gateway API conformance. The latest published conformance report fails 2 of 33 core `GATEWAY-HTTP` tests, and several resources are accepted without being programmed into the data plane. Read [Limitations](#limitations) before using it in production. For full control over the proxy configuration, deploy Zentinel with the [Helm chart or plain manifests](../kubernetes/) instead.
+The controller covers the core HTTP routing path. From 26.12_9 it passes all core `GATEWAY-HTTP` conformance tests in CI (see [Conformance](#conformance)), but several resources are still accepted without being programmed into the data plane. Read [Limitations](#limitations) before using it in production. For full control over the proxy configuration, deploy Zentinel with the [Helm chart or plain manifests](../kubernetes/) instead.
 {% end %}
 
 ## How it works
@@ -26,6 +26,8 @@ On every relevant change the controller rebuilds the complete configuration from
 ### Listener ports
 
 The controller does not open one proxy listener per Gateway listener. All `HTTP` listeners map to a single proxy listener on `PROXY_HTTP_PORT` (default `8080`), and all `HTTPS` listeners map to one on `PROXY_HTTPS_PORT` (default `8443`), whatever port the Gateway declares. The chart's proxy Service exposes them as ports `80` and `443`. Routes from every Gateway share these two listeners, and hostnames keep them apart.
+
+The proxy listeners are named `http` and `https`, as in the bootstrap configuration. The certificates of all `HTTPS` listeners, across Gateways, are served on the one HTTPS port by SNI: each listener's certificates for its `hostname`, or, when it has none, for the names in the certificate. Two Gateways may claim the same name (the generated listener sets `allow-sni-overlaps`). Before 26.12_9 the proxy kept serving the self-signed bootstrap certificate, and only the first `HTTPS` listener's certificate was written to the configuration.
 
 ## Supported resources
 
@@ -72,15 +74,15 @@ Gateway API v1.5 serves `TLSRoute` and `ReferenceGrant` as `v1`. The controller 
 The Helm chart for the controller lives in the main repository at `deploy/helm/zentinel-gateway`. It is not published to a chart repository, and the separate `zentinel-helm` repository only contains the proxy chart.
 
 {% callout(type="warning", title="Set the image tags") %}
-The chart's default image tag is its `appVersion` (`0.6.1`), and no image is published under that tag. Images are tagged with the CalVer release, for example `26.10_3`. Always set `image.tag` and `proxy.image.tag`.
+The chart's default image tag is its `appVersion` (`26.11_5`), which predates the HTTPS certificate and headless Service fixes of 26.12_9. Images are tagged with the CalVer release, for example `26.12_9`. Set `image.tag` and `proxy.image.tag`.
 {% end %}
 
 ```bash
 git clone --depth 1 https://github.com/zentinelproxy/zentinel.git
 helm install zentinel-gateway zentinel/deploy/helm/zentinel-gateway \
   --namespace zentinel-system --create-namespace \
-  --set image.tag=26.10_3 \
-  --set proxy.image.tag=26.10_3
+  --set image.tag=26.12_9 \
+  --set proxy.image.tag=26.12_9
 ```
 
 The chart creates:
@@ -94,7 +96,7 @@ The chart creates:
 Both containers run as non-root (UID 65534) with a read-only root filesystem and all capabilities dropped.
 
 {% callout(type="info", title="RBAC gaps") %}
-The chart's ClusterRole does not grant access to `tcproutes` or to `discovery.k8s.io/endpointslices`. If you use `TCPRoute`, or route to headless Services (which the controller resolves through EndpointSlices), add `get`, `list`, and `watch` on those resources, plus `patch` on `tcproutes/status`.
+The chart's ClusterRole does not grant access to `tcproutes`. If you use `TCPRoute`, add `get`, `list`, and `watch` on it, plus `patch` on `tcproutes/status`. From 26.12_9 the ClusterRole grants `get`, `list`, and `watch` on `discovery.k8s.io/endpointslices`, which the controller needs for headless Services; with an older chart, add them yourself.
 {% end %}
 
 ### First route
@@ -140,7 +142,7 @@ kubectl get gateway web        # PROGRAMMED should be True
 kubectl get httproute app -o jsonpath='{.status.parents[0].conditions}'
 ```
 
-To terminate TLS, add an `HTTPS` listener with `tls.certificateRefs` pointing at a `kubernetes.io/tls` Secret. Referencing a Secret in another namespace needs a `ReferenceGrant`.
+To terminate TLS, add an `HTTPS` listener with `tls.certificateRefs` pointing at a `kubernetes.io/tls` Secret. Referencing a Secret in another namespace needs a `ReferenceGrant`. An `HTTPS` listener whose certificate cannot be resolved (the Secret cannot be read, or has no `tls.crt` or `tls.key`) is left out of the proxy configuration with a warning and reported with `ResolvedRefs: False` (`InvalidCertificateRef`); the other listeners and their routes keep working. Before 26.12_9 such a listener made the proxy refuse the whole generated configuration.
 
 ## HTTPRoute features
 
@@ -150,7 +152,7 @@ To terminate TLS, add an `HTTPS` listener with `tls.certificateRefs` pointing at
 | Header match | Yes, exact value only (the match `type` is ignored) |
 | Query parameter match | Yes, exact value only (the match `type` is ignored) |
 | Method match | Yes |
-| Hostnames, intersected with listener hostnames (including wildcards) | Yes |
+| Hostnames, intersected with listener hostnames (including wildcards) | Yes. A listener without a `hostname` does not restrict the route's hostnames (from 26.12_9) |
 | `allowedRoutes.namespaces`: `Same`, `All`, `Selector` | Yes (`Selector` evaluates `matchLabels` only) |
 | `RequestHeaderModifier`, `ResponseHeaderModifier` | Yes |
 | `RequestRedirect` (scheme, hostname, port, path, status code) | Yes |
@@ -162,7 +164,7 @@ To terminate TLS, add an `HTTPS` listener with `tls.certificateRefs` pointing at
 | Rule `timeouts`, `retry`, `sessionPersistence` | No |
 | Backends other than core `Service` | No (reported as `InvalidKind`) |
 
-Each backend becomes a Zentinel upstream addressed as `<service>.<namespace>.svc.cluster.local:<port>`, or as the ready pod IPs for headless Services. Every generated upstream gets an HTTP health check (`GET /`, expecting `200`, every 10 seconds). Backends that do not answer `200` on `/` are marked unhealthy, so make sure your Services serve that path.
+Each backend becomes a Zentinel upstream addressed as `<service>.<namespace>.svc.cluster.local:<port>`, or, for a headless Service, as the ready pod addresses from its EndpointSlices, with the target port the slice lists under the Service port's name. The controller watches EndpointSlices and rebuilds the configuration when those of a headless backend change. Before 26.12_9 the chart's ClusterRole could not list EndpointSlices, so a route to a headless Service had no targets and answered `500`. Every generated upstream gets an HTTP health check (`GET /`, expecting `200`, every 10 seconds). Backends that do not answer `200` on `/` are marked unhealthy, so make sure your Services serve that path.
 
 ## Ingress
 
@@ -215,7 +217,9 @@ The proxy container exposes the usual [Zentinel metrics](/reference/metrics/). T
 
 ## Conformance
 
-The project runs the upstream Gateway API conformance suite (v1.4.1, `GATEWAY-HTTP` profile, with the `HTTPRoute` and `ReferenceGrant` features) in CI. The most recent published report:
+The project runs the upstream Gateway API conformance suite (v1.4.1, `GATEWAY-HTTP` profile, with the `HTTPRoute` and `ReferenceGrant` features) in CI. In the CI run on the code released as 26.12_9, all 33 core tests pass (173 tests and subtests, none failed); the tests for extended features and other profiles are skipped.
+
+The most recent published report predates that run:
 
 | Field | Value |
 |-------|-------|
@@ -230,7 +234,6 @@ No report has been published for the `GATEWAY-GRPC` or `GATEWAY-TLS` profiles, a
 
 - **TLSRoute is not passthrough.** TLSRoutes are translated into host-matched HTTP routes; the generated configuration has no SNI passthrough, so TLS is not forwarded untouched to the backend.
 - **TCPRoute has no data-plane effect.** The route is accepted in status, but no listener or upstream is generated.
-- **One certificate per listener.** Additional `certificateRefs` are not written to the generated configuration; only the first certificate is served.
 - **Fixed listener ports.** Gateway listener ports are mapped to the two proxy ports described [above](#listener-ports). `TLS`, `TCP`, and `UDP` listeners are rendered as plain HTTP.
 - **Fixed listener and upstream settings.** Minimum TLS version 1.2, 60-second request timeout, 75-second keep-alive, and the `GET /` health check on every upstream cannot be changed from Gateway API resources.
 - **No policy attachment.** There is no `parametersRef`, `BackendTLSPolicy`, or Zentinel-specific policy CRD, so agents, WAF, rate limits, and caching cannot be configured through the controller.
