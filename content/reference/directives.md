@@ -2,7 +2,7 @@
 title = "Directive Index"
 weight = 1
 description = "Complete reference for all Zentinel configuration directives"
-updated = 2026-10-26
+updated = 2026-12-09
 +++
 
 Complete reference for all Zentinel configuration directives, verified against the source code. Each entry includes syntax, context, default values, and usage examples.
@@ -798,6 +798,43 @@ route "health" {
     matches { path "/health" }
     service-type "builtin"
     builtin-handler "health"
+}
+```
+
+---
+
+### `purge-scope`
+
+What the purges of a `cache-purge` route cover. `"namespace"`: the entries of
+the namespace or service the route is in (every entry for a route in the
+top-level `routes` block). `"all"`: every entry. A purge route in a namespace of
+its own, such as an `admin` namespace on a loopback listener, needs `"all"` to
+purge what the rest of the configuration caches. A configuration error on a
+route without `builtin-handler "cache-purge"`. From 26.12_11; see
+[Cache Invalidation](/configuration/cache/#cache-invalidation).
+
+**Context:** `route`
+**Default:** `"namespace"`
+
+```kdl
+namespace "admin" {
+    listeners {
+        listener "admin-http" {
+            address "127.0.0.1:9091"
+            protocol "http"
+        }
+    }
+
+    routes {
+        route "cache-purge" {
+            matches {
+                path-prefix "/"
+                method "PURGE"
+            }
+            builtin-handler "cache-purge"
+            purge-scope "all"
+        }
+    }
 }
 ```
 

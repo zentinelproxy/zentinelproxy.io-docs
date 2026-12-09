@@ -1,7 +1,7 @@
 +++
 title = "Caching"
 weight = 7
-updated = 2026-10-20
+updated = 2026-12-09
 +++
 
 Zentinel provides HTTP response caching to reduce upstream load and improve response times. Caching is configured at two levels: global storage settings and per-route caching policies.
@@ -639,18 +639,107 @@ Zentinel respects Cache-Control headers from upstream:
 
 ### Cache Invalidation
 
-Caches are automatically invalidated:
-- When TTL expires
-- On configuration reload (optional)
-- Via admin endpoint (if enabled)
+A stored response stops being served when its TTL expires or when a purge covers it. A configuration reload does not remove stored responses.
+
+#### Purge route
+
+A route with `builtin-handler "cache-purge"` purges the URL of the request it answers: its path and query as sent. `PURGE /p?x=1` purges the entry of `/p?x=1` only, and `PURGE /p` leaves `/p?x=1`. No prefix is removed, so the route has to match the URL itself, for example `path-prefix "/"` with `method "PURGE"`. With the header `X-Purge-Wildcard: true` the URL is a glob: `*` matches any characters except `/`, `**` any characters, `?` one character.
+
+The handler does not authenticate its clients. Put the route in a namespace whose listener is bound to loopback, never in the top-level `routes` block of a configuration with a public listener. A purge route in such a namespace needs `purge-scope "all"` to reach the cached routes of the rest of the configuration:
+
+```kdl
+cache {
+    enabled #true
+    backend "memory"
+}
+
+listeners {
+    listener "public" {
+        address "0.0.0.0:8080"
+        protocol "http"
+    }
+}
+
+routes {
+    route "products" {
+        matches {
+            path-prefix "/products/"
+        }
+        upstream "shop"
+        cache {
+            enabled #true
+            default-ttl-secs 300
+        }
+    }
+}
+
+namespace "admin" {
+    listeners {
+        listener "admin-http" {
+            address "127.0.0.1:9091"
+            protocol "http"
+        }
+    }
+
+    routes {
+        route "cache-purge" {
+            matches {
+                path-prefix "/"
+                method "PURGE"
+            }
+            builtin-handler "cache-purge"
+            purge-scope "all"   // default "namespace"
+        }
+    }
+}
+```
 
 ```bash
-# Purge all cached content
-curl -X POST http://localhost:9090/admin/cache/purge
+# Purge one URL of one site
+curl -X PURGE -H "Host: shop.example.com" http://127.0.0.1:9091/products/42
 
-# Purge specific path
-curl -X POST http://localhost:9090/admin/cache/purge?path=/api/v1/users
+# Purge every URL under /products/ of that site
+curl -X PURGE -H "Host: shop.example.com" -H "X-Purge-Wildcard: true" \
+  "http://127.0.0.1:9091/products/**"
+
+# Purge one URL for every host
+curl -X PURGE -H "X-Purge-All-Hosts: true" http://127.0.0.1:9091/products/42
 ```
+
+#### What a purge covers
+
+From 26.12_11 a purge is limited in two ways.
+
+**By the purge route's place in the configuration.** No request header widens it.
+
+| Purge route | Covers the entries of |
+|-------------|-----------------------|
+| In the top-level `routes` block | Every route: the top level and every namespace and service |
+| In a namespace | That namespace's routes, its services' routes included |
+| In a service | That service's routes |
+| With `purge-scope "all"`, anywhere | Every route |
+
+`purge-scope` takes `"namespace"` (the default) or `"all"`, and is a configuration error on a route without `builtin-handler "cache-purge"`. A purge route whose scope has no route with a `cache` block with `enabled #true` answers `200` and purges nothing; loading the configuration logs a warning that names the route and its namespace.
+
+**By the host of the request.** A purge covers the entries stored for its `Host` (`:authority` in HTTP/2), compared as the cache key compares it: without the port and a trailing dot, in lower case. With `X-Purge-All-Hosts: true` it covers every host within its scope. A purge sent to `127.0.0.1` without a `Host` naming a site covers the host `127.0.0.1` and purges no site. A host over 255 bytes is refused with `400`.
+
+`X-Purge-Wildcard` and `X-Purge-All-Hosts` take only the value `true`, in lower case. With any other value, such as `1` or `True`, the purge is made as if the header had not been sent.
+
+Before 26.12_11 every purge covered every entry of the proxy, for every host. See the [upgrade guide](/operations/upgrade-guide/#breaking-and-behaviour-changing-releases).
+
+#### How a purge applies
+
+A purge deletes nothing when it is made. It records its time, and an entry it covers that was created at or before that time is fetched again in full from the upstream when it is next requested; the stale body is not served. Purges are kept in the memory of the proxy process: a restart loses them, and each proxy of a group needs its own `PURGE`. A URL or glob over 4 KiB is refused with `414`.
+
+The answer is JSON. `purged_entries` is the number of purges registered (1), not the number of entries removed. `scope` is what the purge covers (`global` for a top-level route or `purge-scope "all"`, `namespace:<id>` or `service:<namespace>:<id>`), `host` the host it covers, or `null` with `all_hosts` `true`. `active_purges` is the number of purges that scope keeps.
+
+#### Limits and memory
+
+Each scope (the top level, a namespace, a service) keeps at most 10,000 exact and 256 wildcard purges of its own, whatever their hosts. The purges of a route with `purge-scope "all"` count as the top level's. Purging a URL or glob again for the same host, or again for every host, replaces its earlier purge. When one more is made beyond the limit, the oldest is dropped, and every entry the scope covers that was created before the newest dropped purge is fetched again when next requested, whatever its URL. Entries of other scopes are not affected. A sweep of more than 10,000 URLs therefore refetches every entry of the scope; use a wildcard purge for a sweep that size. A warning with the scope and the number dropped is logged at most once a minute for each scope, and `zentinel_cache_purges_dropped_total` counts the drops.
+
+The memory purges can take is bounded for each scope, not for the proxy as a whole. A scope at both limits, with every URL, host and glob as long as allowed, takes about 110 MiB (45 MiB for the exact purges, 65 MiB for the compiled globs). The most the proxy can take is that times the number of scopes purges are made in (the top level and each namespace or service with a purge route of its own), so roughly 2 GiB for 20. On top of that, each worker thread keeps buffers for matching the globs: with the globs that need the most, about another 110 MiB for each such scope and thread. Ordinary purges take far less: 10,000 URLs of 60 bytes and 256 globs such as `/products/7/*` take about 10 MiB for each scope, and less than 1 MiB more for each worker thread.
+
+When a reload takes a namespace or service out of the configuration, its purges are replaced by the time of the last one, and every entry of it created before that time counts as purged.
 
 ## Metrics
 
@@ -667,7 +756,7 @@ Cache-related metrics:
 | `zentinel_cache_not_stored_total` | Responses not stored, by `route` and `reason` |
 | `zentinel_cache_too_large_predicted_total` | Requests that skipped the cache because their key is remembered as too large, by `route` (from 26.12_10) |
 | `zentinel_cache_purges_recorded_total` | Purges recorded, by `kind` |
-| `zentinel_cache_purges_dropped_total` | Purges dropped at the limit, by `kind` |
+| `zentinel_cache_purges_dropped_total` | Purges dropped at the limit of their scope, by `kind` |
 | `zentinel_cache_hits_invalidated_total` | Hits treated as misses because of a purge, by `reason` |
 
 ## Best Practices
