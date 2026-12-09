@@ -1,7 +1,7 @@
 +++
 title = "HTTP Caching"
 weight = 16
-updated = 2026-10-19
+updated = 2026-12-09
 +++
 
 Configure HTTP response caching with different storage backends and per-route cache policies. This example demonstrates memory caching, stale-while-revalidate, and cache control handling.
@@ -279,33 +279,9 @@ routes {
         }
     }
 
-    // Cache purge endpoint
-    route "cache-purge" {
-        priority "critical"
-
-        matches {
-            path-prefix "/_cache/purge"
-            method "POST"
-        }
-
-        builtin-handler "cache-purge"
-
-        policies {
-            failure-mode "closed"
-        }
-    }
-
-    // Cache stats endpoint
-    route "cache-stats" {
-        priority "critical"
-
-        matches {
-            path "/_cache/stats"
-            method "GET"
-        }
-
-        builtin-handler "cache-stats"
-    }
+    // The cache purge and cache stats routes are not here: a route written in
+    // this block is served on every listener, including the public one above.
+    // They are in the "admin" namespace below.
 
     // Health check
     route "health" {
@@ -316,6 +292,56 @@ routes {
         }
 
         builtin-handler "health"
+    }
+}
+
+// Cache administration. A namespace with a listener of its own is served only
+// on that listener, and that listener serves only the namespace's routes, so
+// these two routes answer on 127.0.0.1:9091 and nowhere else (the metrics
+// server below binds 9090).
+namespace "admin" {
+    listeners {
+        listener "admin-http" {
+            address "127.0.0.1:9091"
+            protocol "http"
+            request-timeout-secs 5
+        }
+    }
+
+    routes {
+        // A purge names the URL of its own request, path and query as sent.
+        // No prefix is removed, so the route matches every path.
+        //
+        // A purge route covers the routes of its own namespace, and this one
+        // has none with a cache: `purge-scope "all"` makes it cover every
+        // namespace and the top level, where the cached routes are. Clients
+        // are not authenticated, so keep this route on a loopback listener.
+        route "cache-purge" {
+            priority "critical"
+
+            matches {
+                path-prefix "/"
+                method "PURGE"
+            }
+
+            builtin-handler "cache-purge"
+            purge-scope "all"
+
+            policies {
+                failure-mode "closed"
+            }
+        }
+
+        route "cache-stats" {
+            priority "critical"
+
+            matches {
+                path "/_cache/stats"
+                method "GET"
+            }
+
+            builtin-handler "cache-stats"
+        }
     }
 }
 
@@ -392,33 +418,57 @@ curl -I http://localhost:8080/api/v1/users
 ### Cache Stats
 
 ```bash
-curl http://localhost:8080/_cache/stats
+curl http://127.0.0.1:9091/_cache/stats
 ```
 
 Response:
 ```json
 {
-  "entries": 156,
-  "size_bytes": 2345678,
   "hits": 12345,
   "misses": 1234,
-  "stale_hits": 56,
-  "evictions": 23
+  "stores": 1180,
+  "evictions": 23,
+  "hit_ratio": 0.909,
+  "memory_hits": 12345,
+  "disk_hits": 0,
+  "request_id": "...",
+  "timestamp": "..."
 }
 ```
 
 ### Cache Purge
 
+Send `PURGE` with the URL to purge, path and query as the clients request it, to the admin listener. A purge covers the host in its `Host` header, compared without the port and in lower case, so `Host: localhost` purges what was cached for `http://localhost:8080/...`:
+
 ```bash
-# Purge specific path
-curl -X POST "http://localhost:8080/_cache/purge?path=/api/v1/users"
+# Purge one URL for one host
+curl -X PURGE -H "Host: localhost" http://127.0.0.1:9091/api/v1/users
 
-# Purge by prefix
-curl -X POST "http://localhost:8080/_cache/purge?prefix=/api/v1/"
+# Purge a glob: * matches within a path segment, ** across segments
+curl -X PURGE -H "Host: localhost" -H "X-Purge-Wildcard: true" \
+  "http://127.0.0.1:9091/api/v1/**"
 
-# Purge all
-curl -X DELETE "http://localhost:8080/_cache/purge"
+# Purge the URL for every host
+curl -X PURGE -H "X-Purge-All-Hosts: true" http://127.0.0.1:9091/api/v1/users
 ```
+
+`X-Purge-Wildcard` and `X-Purge-All-Hosts` take only the value `true`. Without a `Host` header naming a site or `X-Purge-All-Hosts: true`, a purge sent to `127.0.0.1` covers the host `127.0.0.1` and purges no site. Before 26.12_11 a purge covered every host. The answer names what the purge covers:
+
+```json
+{
+  "status": "ok",
+  "pattern": "/api/v1/users",
+  "wildcard": false,
+  "scope": "global",
+  "host": "localhost",
+  "all_hosts": false,
+  "purged_entries": 1,
+  "active_purges": 1,
+  ...
+}
+```
+
+`scope` is `global` because the route has `purge-scope "all"`. Without it, the route would cover only the `admin` namespace, which caches nothing, and every purge would answer 200 and purge nothing. See [Cache Invalidation](/configuration/cache/#cache-invalidation) for the scope rules and the limits.
 
 ### Monitor Cache Metrics
 

@@ -1,7 +1,7 @@
 +++
 title = "Configuration Schema"
 weight = 5
-updated = 2026-10-20
+updated = 2026-12-09
 +++
 
 Quick reference for all Zentinel configuration options.
@@ -287,6 +287,7 @@ upstreams {
 | `upstream` | string | - | Target upstream ID |
 | `service-type` | string | `web` | Service type |
 | `builtin-handler` | string | - | Built-in handler name |
+| `purge-scope` | string | `namespace` | What the purges of a `cache-purge` route cover: `namespace` (its namespace or service; every entry for a top-level route) or `all`. An error on any other route. From 26.12_11 |
 | `filters` | list | - | Filter chain |
 | `waf-enabled` | bool | `false` | Not applied; reported by the proxy, `test --strict` and `lint` from 26.11_5. A route's traffic is inspected by the agents its `filters` list |
 
