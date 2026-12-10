@@ -245,6 +245,21 @@ pub struct RequestHeadersMessage {
 }
 ```
 
+#### Verified client certificate
+
+From 26.12_15, `RequestMetadata` has `client_cert_chain`: the client
+certificate chain the listener verified on the connection, leaf first, each
+certificate base64-encoded DER. It is set only on a listener with
+`client-auth`, where the TLS handshake checked the chain against the
+listener's `ca-file`, and is absent everywhere else. It comes from the
+connection and never from a request header, so an agent can take an identity
+from it (a SPIFFE ID in the leaf's URI SAN, for example) instead of trusting a
+header such as `X-Forwarded-Client-Cert` that a client can set.
+
+Over Unix sockets and reverse connections (JSON) the field is left out when
+there is no chain, and agents that predate it ignore it. Over gRPC it is
+`repeated string client_cert_chain = 12`, empty when there is no chain.
+
 ### RequestBodyChunk
 
 Sent for each chunk of the request body.
