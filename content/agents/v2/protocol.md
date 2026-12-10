@@ -98,7 +98,12 @@ Proxy                                    Agent
 - **Length prefix**: 4-byte unsigned integer in big-endian byte order (includes type byte)
 - **Type byte**: Message type identifier (see table below)
 - **Payload**: JSON-encoded message body
-- **Maximum size**: 16 MB total
+- **Maximum size**: 16 MB total, counting the type byte, so the largest payload
+  is one byte less. A message the proxy would send over the limit fails only
+  its own call with `MessageTooLarge` (answered by the filter's failure mode)
+  and is never queued; the connection stays open, and the call does not count
+  toward the pool's health checks or the agent's circuit breaker. Before
+  26.12_14 such a message ended the connection, and every call on it failed.
 
 ### Message Types
 
@@ -423,8 +428,11 @@ timeout that failed open). A fail-closed failure closes the connection with
 Frames are delivered over Unix sockets and reverse connections. **gRPC agents
 cannot inspect frames**: the gRPC response has no WebSocket decision, so a
 frame call to a gRPC agent fails and is answered by the filter's failure
-mode. Before 26.10_11 no transport delivered frames: every frame was a failed
-call, decided by the agent-level `failure-mode`.
+mode. From 26.12_14 a configuration in which a `grpc` agent lists
+`websocket_frame` in its `events` is refused when it loads (at startup, on a
+reload and by `zentinel test`); remove the event or serve the agent over a
+`unix-socket`. Before 26.10_11 no transport delivered frames: every frame was a
+failed call, decided by the agent-level `failure-mode`.
 
 ### Cancellation Flow
 

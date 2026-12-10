@@ -204,7 +204,7 @@ agent "waf-agent" type="waf" {
 | `response_headers` | Upstream response headers received |
 | `response_body` | Response body chunks |
 | `log` | Request complete (for logging) |
-| `websocket_frame` | WebSocket frames (after upgrade) |
+| `websocket_frame` | WebSocket frames (after upgrade). Unix socket agents only: a `grpc` agent that lists it is refused when the configuration loads (from 26.12_14) |
 
 ### Request vs Response Phase
 
