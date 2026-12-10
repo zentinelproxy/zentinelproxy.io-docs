@@ -633,9 +633,16 @@ Zentinel respects Cache-Control headers from upstream:
 | `no-store` | Never cache response |
 | `no-cache` | Cache but revalidate before use |
 | `private` | Don't cache (unless `cache-private` enabled) |
-| `max-age=N` | Cache for N seconds |
-| `s-maxage=N` | Override max-age for shared caches |
+| `max-age=N` | Cache for N seconds, when the response has no `s-maxage` |
+| `s-maxage=N` | Cache for N seconds; takes precedence over `max-age`, shorter or longer |
 | `must-revalidate` | Don't serve stale content |
+
+Every `Cache-Control` line of the response is read as one list. Directive names
+are matched in any case, and a quoted value (`s-maxage="60"`) is read. A
+lifetime that is not a number is ignored. Before 26.12_14, whichever of
+`max-age` and `s-maxage` came first on the first line was used, and a
+lifetime on a later line, in capitals or quoted was ignored, which left the
+route's `default-ttl-secs` to apply.
 
 ### Cache Invalidation
 
