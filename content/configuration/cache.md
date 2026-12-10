@@ -741,7 +741,7 @@ The memory purges can take is bounded for each scope, not for the proxy as a who
 
 A cache hit on an entry created before a wildcard purge is checked against every wildcard purge of its scopes that is newer than the entry, in time proportional to the length of the URL times the length of the glob. A glob such as `/products/7/*` takes about 50 ns for a short URL; the longest glob, 4 KiB, takes about 0.26 ms for each 4 KiB of URL. 256 such globs that each run to the end of a 64 KiB URL take about 0.7 s for one hit, so keep wildcard purges short.
 
-When a reload takes a namespace or service out of the configuration, its purges are replaced by the time of the last one, and every entry of it created before that time counts as purged.
+When a reload takes a namespace or service out of the configuration, its purges are dropped once its routes are no longer selected. A request matched to one of those routes before the reload that reaches the cache after it has its entry fetched again if any purge, or a reload that added a namespace or service, is newer than the entry. A namespace or service that a reload adds, compared with the configuration before it, starts with nothing served from before: an entry stored for its routes earlier, for example when an earlier configuration had it, counts as purged, and the reload logs the namespaces and services it adds. The configuration the proxy starts with adds nothing, so a `disk` or `hybrid` cache still serves what it kept over a restart.
 
 ## Metrics
 
@@ -759,7 +759,7 @@ Cache-related metrics:
 | `zentinel_cache_too_large_predicted_total` | Requests that skipped the cache because their key is remembered as too large, by `route` (from 26.12_10) |
 | `zentinel_cache_purges_recorded_total` | Purges recorded, by `kind` |
 | `zentinel_cache_purges_dropped_total` | Purges dropped at the limit of their scope, by `kind` |
-| `zentinel_cache_hits_invalidated_total` | Hits treated as misses because of a purge, by `reason` |
+| `zentinel_cache_hits_invalidated_total` | Hits treated as misses because of a purge, by `reason`: `exact`, `wildcard`, `dropped_purges` (older than purges dropped at the limit), `scope_added` (older than the reload that added the namespace or service), `scope_removed` (its namespace or service was taken out) |
 
 ## Best Practices
 
