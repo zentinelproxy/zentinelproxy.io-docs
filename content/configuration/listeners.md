@@ -403,6 +403,11 @@ listener "internal-api" {
 
 Client certificates are validated against the CA certificate. Failed validation results in TLS handshake failure.
 
+From 26.12_15, agents receive the chain the handshake verified in the request
+metadata (`client_cert_chain`), so an identity agent such as the SPIFFE agent
+can authenticate the client from the connection rather than from a header.
+See [Verified client certificate](/agents/v2/protocol/#verified-client-certificate).
+
 ### Session Resumption
 
 ```kdl
