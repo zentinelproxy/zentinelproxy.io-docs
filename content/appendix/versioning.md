@@ -474,20 +474,23 @@ No breaking changes. Direct upgrade supported.
 
 Zentinel follows a monthly release cadence:
 
-- **Feature releases:** First week of each month (e.g., `26.02_0`)
-- **Patch releases:** As needed for security or critical bugs (e.g., `26.01_1`, `26.01_2`)
+- **A new series** starts with the first release of each month (e.g., `26.12_1`).
+- **Further releases** in the same month (`26.12_2`, `26.12_3`, ...) ship fixes
+  and features as they are ready, security fixes included.
 
 ### Community Support
 
-| Release | Status | Security Fixes Until |
-|---------|--------|----------------------|
-| 26.04 | Current | Active development |
-| 26.03 | Previous | 26.07 (3 months) |
-| 26.02 | Previous | 26.06 (3 months) |
-| 26.01 | Previous | 26.04 (3 months) |
-| 25.12 | EOL | No support |
+| Release | Supported |
+|---------|-----------|
+| Latest release | Yes |
+| Any earlier release | No |
 
-Community releases receive security patches for **3 months** after the next release series ships.
+Only the latest release receives security fixes, which ship as a new release;
+earlier releases and series do not receive backports. If you run an older
+release, upgrade to the latest one and read the
+[upgrade notes](/operations/upgrade-guide/) for each release you skip. The
+project's [security policy](https://github.com/zentinelproxy/zentinel/blob/main/SECURITY.md)
+says the same.
 
 ### Enterprise LTS
 
