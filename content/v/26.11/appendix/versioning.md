@@ -1,7 +1,7 @@
 +++
 title = "Versioning"
 weight = 2
-updated = 2026-10-20
+updated = 2026-11-30
 +++
 
 How Zentinel versions work, mapping between release and crate versions, and changelogs.
@@ -70,7 +70,19 @@ This table maps CalVer release versions to the crate version actually **publishe
 
 | Release (CalVer) | Crate Version (SemVer) | Protocol | Release Date | Status |
 |---------|---------------|----------|--------------|--------|
-| **26.11_1** | `0.6.55` | `2` | 2026-11-07 | Current — security and dependency maintenance (`rustls-webpki` distrusted-intermediate fix); minimum Rust 1.99 |
+| **26.11_13** | `0.6.67` | `2` | 2026-11-30 | Current — **MCP authorization: routes as OAuth protected resources, per-caller tool grants, static and client-credentials upstream credentials, caller-bound sessions; fallback on failed attempts and on upstreams with no target to select** (read the upgrade notes); per-call MCP audit trail; MCP transport rules and per-upstream protocol revisions on multiplexed routes; response bodies streamed to agents; idle metric families recorded; budget rollover carries tokens over |
+| **26.11_12** | `0.6.66` | `2` | 2026-11-28 | Previous — **Security fix: route agents run for `initialize` and listings on multiplexing MCP routes; circuit breakers and load-balancer state now work for hostname targets** (read the upgrade notes); inference limits and budgets keyed by a header; fallback model mapping and least-tokens balancing take effect; A2A per-method limits, metrics, agent-card handling and health check |
+| **26.11_11** | `0.6.65` | `2` | 2026-11-27 | Previous — **Security fix: tool calls on multiplexing MCP routes go through body agents and per-tool rate limits; inference token limits, budgets and cost count real usage; PII `block` works** (read the upgrade notes); MCP routes accept earlier protocol revisions by default; model routing reads the body's `model` |
+| **26.11_10** | `0.6.64` | `2` | 2026-11-26 | Previous — **Security fixes in two bundled agents: Content Scanner 0.6.0 scans uploads without a `Content-Type`, MQTT Gateway 0.6.0 checks every packet in a WebSocket frame** (read the upgrade notes); `chunk-timeout-ms` applies and new `body-agent-time-ms` bounds agent time per streamed body; streamed-body metrics; a replacement chunk of another length is refused when the length was declared |
+| **26.11_9** | `0.6.63` | `2` | 2026-11-26 | Previous — **Security fixes in two bundled agents: WAF 0.5.0 matches encoded headers and bodies, GraphQL Security 0.6.0 analyzes named fragments** (read the upgrade notes); a streaming request chunk replacement reaches the upstream as its bytes |
+| **26.11_8** | `0.6.62` | `2` | 2026-11-25 | Previous — **Requests over the header limits get 431, not 500** (read the upgrade notes); **`bundle install --skip-verify` refuses an archive whose readable checksum does not match**; the ZentinelSec agent is pinned at 0.6.0; geo databases are read off the async workers; the Gateway API controller asks GRPCRoute backends for the whole server's health |
+| **26.11_7** | `0.6.61` | `2` | 2026-11-23 | Previous — **A busy agent can hold a request for at most its `timeout-ms`**; **a geo database cut short or failing its trial lookups stops startup** (read the upgrade notes); replaced geo databases are re-read every time |
+| **26.11_6** | `0.6.60` | `2` | 2026-11-23 | Previous — Geo filter lookup cache and inference rate limit buckets are bounded; stale `cargo audit` ignores removed |
+| **26.11_5** | `0.6.59` | `2` | 2026-11-23 | Previous — **Wrong-typed values, `tls` on an `http` listener, unknown TLS versions, out-of-range integers and unresolvable upstream/agent references are configuration errors** (**read the upgrade notes**); **a TLS listener or geo database that cannot be loaded stops startup**; **non-idempotent requests are not retried after an upstream error, and `max-attempts` bounds every retry**; **compressed request bodies are decoded for agents by default**; **filters on builtin routes apply**; **the inference prompt check runs**; geo filters read every country and follow reloads; ACME issues for `h2` listeners; **an undecodable WebSocket frame on an inspected route closes the connection**; the response cache key includes route and host (the cache starts cold); the access log records the query string and HTTP version; a certificate whose key does not match is refused; the Helm charts pull a published image, their config parses and the probes reach a health listener; systemd restarts back off to 120 s |
+| **26.11_4** | `0.6.58` | `2` | 2026-11-22 | Previous — **Security: request bodies whose `Content-Type` has a byte outside visible ASCII are inspected** (they bypassed body agents with the default `waf` allowlist); **duplicate config nodes, wrong-typed values and repeated ids are errors** (**read the upgrade notes**); metrics and health only on the admin listener; bodies over `max-inspection-bytes` hit the filter's failure-mode; IPv6 clients grouped by /64; caching honours `Authorization`, `Set-Cookie` and `Vary`; forwarding headers from untrusted peers stripped; `query-param` route matches work; agents get a proxy-generated correlation id |
+| **26.11_3** | `0.6.57` | `2` | 2026-11-14 | Previous — **Agent gRPC TLS options are applied** (`ca-cert`, `client-cert`/`client-key`; TLS options on a non-`https://` agent and `tls-insecure` are now configuration errors, **read the upgrade notes**); agents receive `RequestComplete` at the end of every request; **Hetzner DNS-01 works again** on the Hetzner Cloud API (**needs a new token**); WAF body-inspection content types matched case-insensitively; release binaries no longer report `-dirty`; Gateway API controller on kube 5 / gateway-api 0.23 |
+| **26.11_2** | `0.6.56` | `2` | 2026-11-12 | Previous — Pingora fork rebased on upstream Pingora 0.9.1; no behaviour or configuration change |
+| **26.11_1** | `0.6.55` | `2` | 2026-11-07 | Previous — security and dependency maintenance (`rustls-webpki` distrusted-intermediate fix); minimum Rust 1.99 |
 | **26.10_11** | `0.6.54` | `2` | 2026-10-31 | Previous — last of the 26.10 series; OCSP stapling works; `compress` filter fixed (gzip/zstd, `algorithms` applied); WebSocket frames reach the route's agents, agent-level `failure-mode` deprecated; `request-body-mode "inspect-first"`; h2c; read the upgrade notes |
 | **26.10_10** | `0.6.53` | `2` | 2026-10-30 | Previous — shutdown timeouts above 300 s get their full drain; systemd unit `TimeoutStopSec=40`; `bundle install` writes an `agents.kdl` that `--strict` accepts; read the upgrade notes |
 | **26.10_9** | `0.6.52` | `2` | 2026-10-28 | Previous — reload loads changed agents; SIGTERM/SIGINT drain; SIGUSR1 reopens logs; tokio 1.54 fix for `cargo install`; read the upgrade notes |
@@ -106,7 +118,7 @@ This table maps CalVer release versions to the crate version actually **publishe
 
 ```bash
 zentinel --version
-# zentinel 0.6.55 (release 26.11_1, commit b3a8659)
+# zentinel 0.6.67 (release 26.11_13, commit 1a87930)
 ```
 
 The binary prints the crate SemVer, then the CalVer release and the commit.
@@ -127,8 +139,8 @@ docker inspect ghcr.io/zentinelproxy/zentinel:26.10_3 --format '{{ index .Config
 
 **From the documentation URL:**
 
-- `/` — Current release (26.10)
-- `/v/26.09/` — Previous month
+- `/` — Current release (26.11)
+- `/v/26.10/` — Previous month
 - `/v/25.12/` — Oldest archive
 
 ---
