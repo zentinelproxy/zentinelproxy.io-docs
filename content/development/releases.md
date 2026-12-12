@@ -134,8 +134,7 @@ and use SemVer. `zentinel bundle install` installs the agent versions pinned in
    builds every platform from the tag and uploads
    `zentinel-<name>-agent-X.Y.Z-<platform>.tar.gz` with its `.sha256`, for
    `linux-x86_64`, `linux-aarch64` and `darwin-aarch64` unless the lock's
-   `[platforms]` lists others for that agent. A few agents ship a binary with
-   another name (`[binary_names]` in the lock).
+   `[platforms]` lists others for that agent.
 
 Agents depend on `zentinel-agent-protocol`, which is published with every
 Zentinel release at the release's crate version. An agent picks up protocol
