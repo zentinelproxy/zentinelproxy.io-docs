@@ -1,353 +1,198 @@
 +++
 title = "Release Process"
 weight = 10
-updated = 2026-02-19
+updated = 2026-12-12
 +++
 
-Versioning, release workflow, and publishing.
+How a Zentinel release is made: the release PR, the tag, what the release
+workflow does, the version bump that follows, and the documentation, agent and
+bundle steps around it.
 
-## Versioning
+## Versions
 
-### Semantic Versioning
+A release has two versions (see [Versioning](/appendix/versioning/)):
 
-Zentinel follows [Semantic Versioning](https://semver.org/):
+- **CalVer release** (`YY.MM_N`, e.g. `26.12_16`): the tag, the GitHub release,
+  the archives and the container image. The first release of a month starts a
+  new series at `_1`; every later release that month increments `N`.
+- **Crate version** (SemVer, `0.6.x`): the version of `zentinel-common`,
+  `zentinel-config`, `zentinel-agent-protocol` and `zentinel-proxy` on
+  crates.io.
 
-```
-MAJOR.MINOR.PATCH
+The release workflow publishes the crates at **the version in `Cargo.toml` plus
+one patch**, then bumps `main` to that version. So at the moment of tagging,
+`Cargo.toml` names the *previous* release's crate version, and the release's own
+crate version is one higher. The changelog records the published one.
 
-1.0.0  - Initial stable release
-1.1.0  - New features, backwards compatible
-1.1.1  - Bug fixes only
-2.0.0  - Breaking changes
-```
+## Release steps
 
-### Version Bumps
+### 1. Release PR
 
-| Change Type | Version Bump | Example |
-|-------------|--------------|---------|
-| Breaking API change | Major | 1.0.0 → 2.0.0 |
-| New feature | Minor | 1.0.0 → 1.1.0 |
-| Bug fix | Patch | 1.0.0 → 1.0.1 |
-| Security fix | Patch | 1.0.0 → 1.0.1 |
-| Documentation | None | - |
+On a branch from `main`, edit `CHANGELOG.md` only:
 
-### Pre-release Versions
+- Move the entries under `## [Unreleased]` into a new section
+  `## [YY.MM_N] - YYYY-MM-DD`, followed by `**Crate version:** <Cargo.toml + 1>`
+  and a short summary paragraph. Leave `## [Unreleased]` empty above it.
+- Add a row to the **Release Overview** table, above the previous release:
 
-```
-1.0.0-alpha.1  - Early testing
-1.0.0-beta.1   - Feature complete, needs testing
-1.0.0-rc.1     - Release candidate
-1.0.0          - Stable release
-```
+  ```
+  | [26.12_16](#261216---2026-12-11) | 0.6.83 | 2026-12-11 | Highlights |
+  ```
 
-## Release Workflow
+Do not change `Cargo.toml`; the workflow does that. Open the PR as
+`chore: prepare release YY.MM_N`, let CI pass and squash-merge it.
 
-### 1. Prepare Release
+### 2. Tag
 
-```bash
-# Create release branch
-git checkout main
-git pull upstream main
-git checkout -b release/v1.2.0
-
-# Update version in Cargo.toml
-sed -i 's/version = "1.1.0"/version = "1.2.0"/' Cargo.toml
-
-# Update CHANGELOG.md
-# Move [Unreleased] items to [1.2.0]
-```
-
-### 2. Update Changelog
-
-```markdown
-# Changelog
-
-## [Unreleased]
-
-## [1.2.0] - 2024-01-15
-
-### Added
-- Circuit breaker for upstream connections (#123)
-- WebSocket frame inspection (#124)
-
-### Fixed
-- Memory leak in long-running connections (#125)
-- Race condition in health checks (#126)
-
-### Changed
-- Default timeout increased to 30s (#127)
-
-### Deprecated
-- Old config format (will be removed in 2.0.0)
-
-### Security
-- Fixed XSS vulnerability in error pages (#128)
-```
-
-### 3. Create Release PR
+Tag the merge commit with an annotated tag. The message names the version in
+`Cargo.toml` at that commit:
 
 ```bash
-git add Cargo.toml Cargo.lock CHANGELOG.md
-git commit -m "chore: prepare release v1.2.0"
-git push origin release/v1.2.0
-
-gh pr create --title "Release v1.2.0" \
-    --body "## Release v1.2.0
-
-See CHANGELOG.md for details.
-
-## Checklist
-- [ ] Version bumped in Cargo.toml
-- [ ] CHANGELOG.md updated
-- [ ] All tests pass
-- [ ] Documentation updated
-"
+git fetch origin
+git tag -a 26.12_16 -m "Release 26.12_16 (semver 0.6.82)" <merge-commit>
+git push origin 26.12_16
 ```
 
-### 4. Merge and Tag
+Pushing a tag that matches `YY.MM_N` starts `.github/workflows/release.yml`.
 
-After PR approval:
+### 3. Release workflow
+
+| Job | What it does |
+|-----|--------------|
+| Validate Version | Checks the tag format and computes the crate version (`Cargo.toml` + 1) |
+| Build | Builds `linux-amd64`, `linux-arm64`, `darwin-amd64` and `darwin-arm64`, and the CycloneDX and SPDX SBOMs |
+| Docker Build | Builds the container image from the Linux binaries without pushing it |
+| Sign Binaries | Packs each platform into `zentinel-<release>-<platform>.tar.gz` and signs it with cosign (keyless, GitHub OIDC) |
+| Publish to crates.io | Runs after every build has succeeded. Bumps the versions, commits the bump, then publishes `zentinel-common`, `zentinel-config`, `zentinel-agent-protocol` and `zentinel-proxy` in that order, skipping a crate already published at that version |
+| Docker Push | Pushes `ghcr.io/zentinelproxy/zentinel:<release>` and `:latest` (amd64 and arm64), signs the image and attests its SBOM |
+| Create Release | Creates the GitHub release with the archives, their `.bundle` signatures and `.sha256` files, `checksums.txt` and the SBOMs. The notes are the release's changelog section |
+| SLSA Provenance | Attaches SLSA v1.0 provenance for the archives |
+
+Nothing is published until all four builds succeed. If a build fails or is
+cancelled for reasons outside the code (a runner or a download), re-run the
+failed jobs:
 
 ```bash
-# Merge release PR
-gh pr merge --squash
-
-# Create tag
-git checkout main
-git pull upstream main
-git tag -a v1.2.0 -m "Release v1.2.0"
-git push upstream v1.2.0
+gh run rerun <run-id> --failed
 ```
 
-### 5. Create GitHub Release
+Publishing skips crates that are already on crates.io, so re-running after a
+partial publish is safe.
+
+To check that a tag would build without publishing anything, run the workflow
+by hand (`workflow_dispatch`) with the release version and `dry-run` left on.
+
+### 4. Version bump
+
+After publishing, the workflow commits
+`chore: bump version to <crate version> for release <release>`. Branch protection
+blocks the direct push to `main`, so the workflow opens the bump as a PR from
+`chore/bump-<crate version>` instead.
+
+**Merge the bump PR before the next release.** Until it is merged, `main`
+still names the old crate version, and the next release would try to publish
+a version that already exists.
+
+### 5. Documentation
+
+In [zentinelproxy.io-docs](https://github.com/zentinelproxy/zentinelproxy.io-docs):
+
+- `.github/workflows/build.yml`: set `ZENTINEL_RELEASE` to the release and
+  `ZENTINEL_SHA256` to the SHA-256 of its `linux-amd64` archive. Change both
+  together. Take the hash from the release's `.sha256` file and check that it
+  matches `checksums.txt`. CI validates every KDL example against this binary.
+- `config.toml`: set `software_version` (shown in the footer).
+- `content/appendix/changelog.md` and `content/appendix/versioning.md`: add the
+  release.
+- `content/operations/upgrade-guide.md`: add a row when the release changes
+  behaviour or configuration.
+
+The first release of a month also moves the version picker to the new series:
+
+1. Refresh `content/v/<previous series>/` to the docs as they stood at the end
+   of that month.
+2. Copy the top-level docs into `content/v/<new series>/`.
+3. Add `in_search_index = false` to every `_index.md` in both snapshots. The
+   setting is per section, not inherited. Without it the search index outgrows
+   Cloudflare Pages' 25 MiB file limit.
+4. In `config.toml`, set `[extra.versions] current` to the new series, label it
+   `latest` at `/`, and list the previous series at `/v/<series>/`.
+
+## Agent releases and the bundle
+
+Agents live in their own repositories (`zentinelproxy/zentinel-agent-<name>`)
+and use SemVer. `zentinel bundle install` installs the agent versions pinned in
+`bundle-versions.lock`.
+
+### Release an agent
+
+1. Open a PR that sets the version in `Cargo.toml` and the agent's own entry
+   in `Cargo.lock` (and its changelog, if it keeps one). Merge it.
+2. Tag the merge commit `vX.Y.Z` with the message `Release X.Y.Z` and push the
+   tag.
+3. The agent's release workflow checks that the tag matches `Cargo.toml`,
+   builds every platform from the tag and uploads
+   `zentinel-<name>-agent-X.Y.Z-<platform>.tar.gz` with its `.sha256`, for
+   `linux-x86_64`, `linux-aarch64` and `darwin-aarch64` unless the lock's
+   `[platforms]` lists others for that agent.
+
+Agents depend on `zentinel-agent-protocol`, which is published with every
+Zentinel release at the release's crate version. An agent picks up protocol
+changes when it is rebuilt against the new crate.
+
+### Pin it in the bundle
+
+The lock file exists in four places, and all four must be identical:
+
+| Copy | Used by | Check |
+|------|---------|-------|
+| `bundle-versions.lock` in zentinel | The binary embeds it; `zentinel bundle install` uses it | CI job **Bundle lock** |
+| `crates/proxy/bundle-versions.lock` in zentinel | The crate on crates.io (`cargo publish` only packages files inside the crate) | CI job **Bundle lock** |
+| `data/bundle-versions.lock` in api.zentinelproxy.io | `/v1/bundle/` and the agent API, which `zentinel bundle update` reads | **Bundle drift** |
+| `data/bundle-versions.lock` in registry.zentinelproxy.io | The versions and "In the bundle" badges on the registry cards | **Bundle drift** |
+
+1. Release the agent first. The **Bundle lock** job downloads every asset the
+   lock points at and fails if one is missing.
+2. In zentinel, change the version in both lock files and add an entry under
+   `## [Unreleased]` → `### Changed` in `CHANGELOG.md`. Open the PR as
+   `deps(bundle): pin <Agent> X.Y.Z`.
+3. After it merges, copy zentinel's `bundle-versions.lock` unchanged to the
+   API and registry repositories (`data/bundle-versions.lock`). Their
+   **Bundle drift** checks fail when a copy differs from zentinel's `main`.
+   Always change zentinel first; never edit a copy.
+
+The API and registry serve the new versions as soon as they deploy.
+`zentinel bundle install` installs them from the next Zentinel release, which
+embeds the updated lock.
+
+## Fixing a bad release
+
+Releases are not withdrawn or re-tagged. Fix the problem on `main` and make a
+new release. If a published crate is broken, yank it so new dependency
+resolution skips it:
 
 ```bash
-gh release create v1.2.0 \
-    --title "Zentinel v1.2.0" \
-    --notes-file release-notes.md
+cargo yank --version 0.6.83 zentinel-proxy
 ```
-
-Or via GitHub UI:
-1. Go to Releases
-2. Click "Draft a new release"
-3. Select tag `v1.2.0`
-4. Copy changelog section to description
-5. Attach binaries (built by CI)
-6. Publish
-
-## Automated Releases
-
-### GitHub Actions Workflow
-
-```yaml
-# .github/workflows/release.yml
-name: Release
-
-on:
-  push:
-    tags:
-      - 'v*'
-
-jobs:
-  build:
-    strategy:
-      matrix:
-        include:
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
-          - target: x86_64-apple-darwin
-            os: macos-latest
-          - target: aarch64-apple-darwin
-            os: macos-latest
-
-    runs-on: ${{ matrix.os }}
-
-    steps:
-      - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-
-      - name: Build
-        run: cargo build --release --target ${{ matrix.target }}
-
-      - name: Package
-        run: |
-          mkdir -p dist
-          cp target/${{ matrix.target }}/release/zentinel dist/
-          tar -czvf zentinel-${{ matrix.target }}.tar.gz -C dist .
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: zentinel-${{ matrix.target }}
-          path: zentinel-${{ matrix.target }}.tar.gz
-
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Download artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-
-      - name: Create release
-        uses: softprops/action-gh-release@v1
-        with:
-          files: artifacts/**/*.tar.gz
-          generate_release_notes: true
-```
-
-## Publishing to crates.io
-
-### First-Time Setup
-
-```bash
-# Login to crates.io
-cargo login
-
-# Verify package
-cargo publish --dry-run
-```
-
-### Publishing
-
-```bash
-# Publish to crates.io
-cargo publish
-
-# For workspace packages, publish in order:
-cargo publish -p zentinel-agent-protocol
-cargo publish -p zentinel-core
-cargo publish -p zentinel
-```
-
-### Yanking
-
-If a release has critical issues:
-
-```bash
-# Yank version (can still be used as dependency)
-cargo yank --version 1.2.0
-
-# Unyank if needed
-cargo yank --version 1.2.0 --undo
-```
-
-## Docker Images
-
-### Building Images
-
-```dockerfile
-# Dockerfile
-FROM rust:1.99 as builder
-WORKDIR /app
-COPY . .
-RUN cargo build --release
-
-FROM debian:bookworm-slim
-COPY --from=builder /app/target/release/zentinel /usr/local/bin/
-ENTRYPOINT ["zentinel"]
-```
-
-### Publishing to GHCR
-
-```yaml
-# In release workflow
-- name: Build and push Docker image
-  uses: docker/build-push-action@v6
-  with:
-    push: true
-    tags: |
-      ghcr.io/zentinelproxy/zentinel:${{ github.ref_name }}
-      ghcr.io/zentinelproxy/zentinel:latest
-```
-
-## Agent Releases
-
-### Coordinated Releases
-
-When Zentinel protocol changes:
-
-1. Release `zentinel-agent-protocol` first
-2. Update agents to use new protocol
-3. Release agents
-4. Release Zentinel
-
-### Agent Version Matrix
-
-| Zentinel | Protocol | WAF | Auth | JS |
-|----------|----------|-----|------|----|
-| 1.2.0 | 0.2.0 | 0.3.0 | 0.2.0 | 0.2.0 |
-| 1.1.0 | 0.1.0 | 0.2.0 | 0.1.0 | 0.1.0 |
-
-## Hotfix Releases
-
-For critical bugs in production:
-
-```bash
-# Create hotfix branch from release tag
-git checkout -b hotfix/v1.2.1 v1.2.0
-
-# Apply minimal fix
-git cherry-pick <fix-commit>
-
-# Bump patch version
-sed -i 's/version = "1.2.0"/version = "1.2.1"/' Cargo.toml
-
-# Update changelog
-# Add to ## [1.2.1] section
-
-# Tag and release
-git tag -a v1.2.1 -m "Hotfix v1.2.1"
-git push upstream v1.2.1
-
-# Merge fix to main
-git checkout main
-git merge hotfix/v1.2.1
-```
-
-## Release Checklist
-
-### Pre-Release
-
-- [ ] All tests pass on main
-- [ ] Changelog is complete
-- [ ] Documentation is updated
-- [ ] Breaking changes are documented
-- [ ] Performance benchmarks run
-- [ ] Security audit complete
-
-### Release
-
-- [ ] Version bumped
-- [ ] Release PR merged
-- [ ] Tag created and pushed
-- [ ] GitHub release created
-- [ ] Binaries attached
-- [ ] Docker images published
-- [ ] Published to crates.io
-
-### Post-Release
-
-- [ ] Announcement posted (blog, Discord)
-- [ ] Documentation site updated
-- [ ] Homebrew formula updated
-- [ ] Monitor for issues
-
-## Supported Releases
 
 Only the latest release receives fixes; there are no long-term-support
 branches and no backports. See
 [Versioning](/appendix/versioning/#community-support) and the project's
 [security policy](https://github.com/zentinelproxy/zentinel/blob/main/SECURITY.md).
 
+## Checklist
+
+- [ ] `## [Unreleased]` has every user-facing change since the last release
+- [ ] Release PR: changelog section with `**Crate version:**` (`Cargo.toml` + 1) and overview row; CI green; merged
+- [ ] Annotated tag `YY.MM_N` on the merge commit, message `Release YY.MM_N (semver <Cargo.toml>)`
+- [ ] Release workflow green; four archives, signatures, checksums, SBOMs and provenance on the release
+- [ ] Four crates at the new version on crates.io
+- [ ] Bump PR `chore/bump-<version>` merged
+- [ ] Docs: release pinned (`ZENTINEL_RELEASE`, `ZENTINEL_SHA256`, `software_version`), changelog, versioning, upgrade guide; version picker on the first release of a month
+
 ## Next Steps
 
 - [Contributing](../contributing/) - How to contribute
 - [PR Process](../pr-process/) - Submitting changes
 - [Testing](../testing/) - Testing requirements
+- [Supply Chain Security](/operations/supply-chain/) - Verifying signatures, SBOMs and provenance
