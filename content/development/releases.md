@@ -339,32 +339,12 @@ git merge hotfix/v1.2.1
 - [ ] Homebrew formula updated
 - [ ] Monitor for issues
 
-## Long-Term Support
+## Supported Releases
 
-### LTS Versions
-
-Major versions may receive LTS support:
-
-| Version | Status | Support Until |
-|---------|--------|---------------|
-| 2.x | Current | - |
-| 1.x | LTS | 2025-12-31 |
-| 0.x | EOL | - |
-
-### Backporting Fixes
-
-For LTS versions:
-
-```bash
-# Cherry-pick security fix to LTS branch
-git checkout v1.x
-git cherry-pick <security-fix-commit>
-git push upstream v1.x
-
-# Create patch release
-git tag -a v1.5.1 -m "Security fix"
-git push upstream v1.5.1
-```
+Only the latest release receives fixes; there are no long-term-support
+branches and no backports. See
+[Versioning](/appendix/versioning/#community-support) and the project's
+[security policy](https://github.com/zentinelproxy/zentinel/blob/main/SECURITY.md).
 
 ## Next Steps
 

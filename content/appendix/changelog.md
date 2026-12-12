@@ -4096,5 +4096,5 @@ See [GitHub Releases](https://github.com/zentinelproxy/zentinel/releases?q=25.12
 ## Links
 
 - [GitHub Releases](https://github.com/zentinelproxy/zentinel/releases)
-- [Versioning](../versioning/) -- CalVer/SemVer scheme, LTS windows, version mapping
+- [Versioning](../versioning/) -- CalVer/SemVer scheme, version mapping, supported releases
 - [Supply Chain Security](/operations/supply-chain/) -- Verify binary and container authenticity
