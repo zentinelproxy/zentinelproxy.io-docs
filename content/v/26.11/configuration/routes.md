@@ -1146,7 +1146,8 @@ A page for a status replaces, on its route:
   encoding headers go with them);
 - an error the **proxy** raises itself with that status: upstream unreachable
   or timed out (`502`/`503`/`504`), every target failing its health check
-  (`503`), a body over the limit (`413`), a header over the limit (`500`);
+  (`503`), a body over the limit (`413`), a header over the limit (`431`; before
+  26.11_8 `500`, so a page for `500` answered it);
 - from 26.10_7, a request the **proxy refuses** on the route: a rate limit
   (`429`, including the inference token limit and token budget), a request over
   `max-in-flight-requests` (`503`), a geo block, a prompt-injection block, a
@@ -1193,7 +1194,7 @@ From 26.10_5:
 | Situation | Status | Body | `Content-Type` |
 |-----------|--------|------|----------------|
 | Upstream unreachable (`503` for a refused connection) or timed out (`504`) | `502`/`503`/`504` | `{"error":"502 Bad Gateway","trace_id":"V9ZSZT2h6Ug"}` | `application/json` |
-| Request over a header limit | `500` | `{"error":"500 Internal Server Error","trace_id":"..."}` | `application/json` |
+| Request over a header limit | `431` (before 26.11_8: `500`) | `{"error":"431 Request Header Fields Too Large","trace_id":"..."}` | `application/json` |
 | Every target failing its health check | `503` | `{"error":"503 Service Unavailable","trace_id":"..."}` | `application/json` |
 | Request body over the effective `max-body-size` | `413` | `{"error":"413 Payload Too Large","trace_id":"..."}` | `application/json` |
 | No route matches | `404` | `{"error":"404 Not Found","trace_id":"..."}` | `application/json` |

@@ -1,7 +1,7 @@
 +++
 title = "Changelog"
 weight = 1
-updated = 2026-11-07
+updated = 2026-11-30
 +++
 
 All notable changes to Zentinel are documented here.
@@ -15,6 +15,18 @@ primary, operator-facing version. See [Versioning](../versioning/) for details.
 
 | CalVer | Crate Version | Date | Highlights |
 |--------|---------------|------|------------|
+| [26.11_13](#26-11-13) | 0.6.67 | 2026-11-30 | **MCP authorization: routes as OAuth protected resources, per-caller tool grants, static and client-credentials upstream credentials, caller-bound sessions; fallback on failed attempts and on upstreams with no target to select** (read the upgrade notes); per-call MCP audit trail; MCP transport rules and per-upstream protocol revisions on multiplexed routes; response bodies streamed to agents; idle metric families recorded; budget rollover carries tokens over |
+| [26.11_12](#26-11-12) | 0.6.66 | 2026-11-28 | **Security fix: route agents run for `initialize` and listings on multiplexing MCP routes; circuit breakers and load-balancer state now work for hostname targets** (read the upgrade notes); inference limits and budgets keyed by a header; fallback model mapping and least-tokens balancing take effect; A2A per-method limits, metrics, agent-card handling and health check |
+| [26.11_11](#26-11-11) | 0.6.65 | 2026-11-27 | **Security fix: tool calls on multiplexing MCP routes go through body agents and per-tool rate limits; inference token limits, budgets and cost count real usage; PII `block` works** (read the upgrade notes); MCP routes accept earlier protocol revisions by default; model routing reads the body's `model` |
+| [26.11_10](#26-11-10) | 0.6.64 | 2026-11-26 | **Security fixes in two bundled agents: Content Scanner 0.6.0 scans uploads without a `Content-Type`, MQTT Gateway 0.6.0 checks every packet in a WebSocket frame** (read the upgrade notes); `chunk-timeout-ms` applies and new `body-agent-time-ms` bounds agent time per streamed body; streamed-body metrics; a replacement chunk of another length is refused when the length was declared |
+| [26.11_9](#26-11-9) | 0.6.63 | 2026-11-26 | **Security fixes in two bundled agents: WAF 0.5.0 matches encoded headers and bodies, GraphQL Security 0.6.0 analyzes named fragments** (read the upgrade notes); a streaming request chunk replacement reaches the upstream as its bytes |
+| [26.11_8](#26-11-8) | 0.6.62 | 2026-11-25 | **Requests over the header limits get 431, not 500** (read the upgrade notes); **`bundle install --skip-verify` refuses an archive whose readable checksum does not match**; the ZentinelSec agent is pinned at 0.6.0; geo databases are read off the async workers; the Gateway API controller asks GRPCRoute backends for the whole server's health |
+| [26.11_7](#26-11-7) | 0.6.61 | 2026-11-23 | **A busy agent can hold a request for at most its `timeout-ms`**; **a geo database cut short or failing its trial lookups stops startup** (read the upgrade notes); replaced geo databases are re-read every time |
+| [26.11_6](#26-11-6) | 0.6.60 | 2026-11-23 | Geo filter lookup cache and inference rate limit buckets are bounded; stale `cargo audit` ignores removed |
+| [26.11_5](#26-11-5) | 0.6.59 | 2026-11-23 | **Wrong-typed values, `tls` on an `http` listener, unknown TLS versions, out-of-range integers and unresolvable upstream/agent references are configuration errors** (**read the upgrade notes**); **a TLS listener or geo database that cannot be loaded stops startup**; **non-idempotent requests are not retried after an upstream error, and `max-attempts` bounds every retry**; **compressed request bodies are decoded for agents by default**; **filters on builtin routes apply**; **the inference prompt check runs**; geo filters read every country and follow reloads; ACME issues for `h2` listeners; **an undecodable WebSocket frame on an inspected route closes the connection**; the response cache key includes route and host (the cache starts cold); the access log records the query string and HTTP version; a certificate whose key does not match is refused; the Helm charts pull a published image, their config parses and the probes reach a health listener; systemd restarts back off to 120 s |
+| [26.11_4](#26-11-4) | 0.6.58 | 2026-11-22 | **Security: request bodies whose `Content-Type` has a byte outside visible ASCII are inspected** (they bypassed body agents with the default `waf` allowlist); **duplicate config nodes, wrong-typed values and repeated ids are errors** (**read the upgrade notes**); metrics and health only on the admin listener; bodies over `max-inspection-bytes` hit the filter's failure-mode; IPv6 clients grouped by /64; caching honours `Authorization`, `Set-Cookie` and `Vary`; forwarding headers from untrusted peers stripped; `query-param` route matches work; agents get a proxy-generated correlation id |
+| [26.11_3](#26-11-3) | 0.6.57 | 2026-11-14 | **Agent gRPC TLS options are applied** (`ca-cert`, `client-cert`/`client-key`; TLS options on a non-`https://` agent and `tls-insecure` are now configuration errors, **read the upgrade notes**); agents receive `RequestComplete` at the end of every request; **Hetzner DNS-01 works again** on the Hetzner Cloud API (**needs a new token**); WAF body-inspection content types matched case-insensitively; release binaries no longer report `-dirty`; Gateway API controller on kube 5 / gateway-api 0.23 |
+| [26.11_2](#26-11-2) | 0.6.56 | 2026-11-12 | Pingora fork rebased on upstream **Pingora 0.9.1** (`zentinel-pingora-core` 0.9.3); no behaviour or configuration change |
 | [26.11_1](#26-11-1) | 0.6.55 | 2026-11-07 | Security: `rustls-webpki` 0.103.16 (distrusted intermediates), `zstd` 0.13.4; building from source needs **Rust 1.99** (**read the upgrade notes**); `wasmtime` 50.0.1 in the unshipped WASM runtime crate (five advisories); `sysinfo` 0.40, rust-minor batch (10 updates) |
 | [26.10_11](#26-10-11) | 0.6.54 | 2026-10-31 | **OCSP stapling works** (on by default, so the proxy now contacts each certificate's OCSP responder); **the `compress` filter no longer breaks every response it applies to**, applies its `algorithms`, and produces gzip/zstd only; **WebSocket frames reach the route's agents** and the agent-level `failure-mode` is deprecated; a body an agent refuses no longer trips the upstream's circuit breaker; response-phase Redirect/Challenge, filter `timeout-ms` on every path; reloads rebuild route error pages, schemas and static files; `request-body-mode "inspect-first"`; h2c on listeners and upstreams (**read the upgrade notes**) |
 | [26.10_10](#26-10-10) | 0.6.53 | 2026-10-30 | **A `graceful-shutdown-timeout-secs` above 300 s is no longer cut short** by Pingora's 300 s grace period; the shipped systemd unit has `TimeoutStopSec=40` (**read the upgrade notes**); `bundle install` no longer writes a `failure-mode` on the generated agents that `--strict` rejects; TLS accepts no longer scan every pending handshake |
@@ -82,6 +94,1102 @@ primary, operator-facing version. See [Versioning](../versioning/) for details.
 | [26.01_3](#26-01-3) | 0.2.3 | 2026-01-05 | Bug fixes |
 | [26.01_0](#26-01-0) | 0.2.0 | 2026-01-01 | First CalVer release |
 | [25.12](#25-12) | 0.1.x | 2025-12 | Initial public releases |
+
+---
+
+## 26.11_13
+
+**Date:** 2026-11-30
+**Crate version:** 0.6.67
+
+### Upgrade notes
+- **Multiplexed MCP tool calls count towards their target's breaker (#872).**
+  A tool call on a route that fronts several MCP servers is reported to the
+  circuit breaker and balancer of the upstream target it went to, like any
+  proxied request: its success and latency, a `5xx` answer and a refused or
+  timed-out connection. The breaker of an MCP upstream now opens under its
+  `circuit-breaker` settings (an upstream without the block has the default:
+  5 failures in a row, open 30 s), and a tool call now counts as an attempt
+  against the route's `retry-policy` `max-attempts`. The access log's
+  `upstream_addr` is filled in for tool calls.
+- **MCP session tokens are bound to their caller (#793).** On a route that
+  fronts several MCP servers and has `authorization`, the session token now
+  belongs to the caller it was issued to (`iss`, `sub` and `client_id` of its
+  access token). A token issued before the upgrade is bound to nobody and is
+  not used: the servers it names are initialised again on the client's next
+  request, which gets a new token. A token presented by a different caller is
+  likewise treated as no session. Routes without `authorization` are not
+  affected.
+- **An MCP upstream's `401` is a `502` when the proxy holds the credential
+  (#793).** On a route with `mcp { authorization }`, or one that sends its
+  upstream configured `credentials`, an upstream's `401` to a proxied request
+  now reaches the client as `502 Bad Gateway` without the upstream's
+  `WWW-Authenticate`, since the client did not send the upstream its own
+  credential (it passed through as `401` before). It is logged and counted in
+  `zentinel_blocked_requests_total{reason="mcp_upstream_unauthorized"}`. A
+  route with neither still passes the `401` through.
+- **MCP (#795).** On a plain MCP route a `GET` or `DELETE` without a body is
+  forwarded: the `GET` that opens or resumes (`Last-Event-ID`) a server stream
+  and the `DELETE` that ends a session. Under the default
+  `on-uninspectable-body deny` they got `403` before. On a route that fronts
+  several MCP servers, `GET` and `DELETE` get `405` (`Allow: POST`), a client
+  notification gets `202` with no body, and a method the gateway does not
+  implement gets `404` on a `2026-07-28` request (still `200` with the
+  JSON-RPC error on earlier revisions).
+- **MCP session tokens (#877).** The token a route that fronts several MCP
+  servers hands its clients now records the protocol revision each server
+  agreed to. Tokens issued before the upgrade are not read: the servers they
+  name are initialised again on the client's next request, and the client gets
+  a new token. During a rolling upgrade, instances on the previous version
+  likewise re-initialise for tokens the new version issued.
+- **`response-body-mode` applies (#835).** An agent's `response-body-mode
+  "stream"` or `"hybrid"` was read and ignored (since #844 it was reported as
+  such): response bodies always went to agents buffered. Now, on a route whose
+  response-body agents all ask for it, each chunk is sent as a
+  `ResponseBodyChunk` as it is read from the upstream and reaches the client
+  once the agents have answered it, instead of the whole body being withheld
+  until the end. Agents that kept such a line expecting one buffered chunk now
+  get many (`chunk_index` counting up, `is_last` on the final one), and
+  `chunk-timeout-ms` now limits each of their response chunk calls. A block on
+  a chunk after the response header went out aborts the response there, so
+  the chunks allowed before it may have reached the client. A route that
+  mixes a `buffer` agent with `stream` ones keeps buffering for all of them.
+  The setting is no longer reported as ignored.
+- **A route's `fallback` now takes failed attempts (#890).** `on-connection-error`
+  and `on-error-codes` were parsed and never applied: only a primary failing
+  its health check (or an exhausted budget) sent requests to a fallback. Now a
+  connection to the upstream that cannot be made, or fails before the upstream
+  answers, and an answer with a status listed in `on-error-codes`, send the
+  request to the next `fallback-upstream`, before any of the response reaches
+  the client. `on-connection-error` is on by default, so **every route with a
+  `fallback` block now fails over when its upstream refuses or drops the
+  connection or times out**; set `on-connection-error #false` to keep the old
+  behaviour. A request is sent again only when its body fits the retry buffer,
+  within the route's `retry-policy` `max-attempts` (each hop is an attempt) and
+  the fallback's own `max-attempts`; after a connection that may have carried
+  the request, a non-idempotent method only with `retry-non-idempotent`. See
+  `FallbackTriggers` in `schema.md`. `on-latency-threshold-ms` is not applied
+  and is now reported as such at load (`zentinel lint`, `zentinel test
+  --strict` fails on it): remove the line. The `latency_threshold` reason of
+  `zentinel_fallback_attempts_total` is gone; `connection_error` and
+  `error_code` now occur.
+- **An upstream with no target to select now fails over (#899).** When the
+  upstream a request is about to go to has every target out of rotation (its
+  circuit breaker open for each one, or each failing its health check at the
+  moment of selection), the request used to get an error at once, even on a
+  route with a `fallback`. Now, where `on-health-failure` is on (the default),
+  it goes to the next `fallback-upstream` instead, with `X-Fallback-Reason:
+  no_healthy_target` and a new `no_healthy_target` reason in
+  `zentinel_fallback_attempts_total`. Set `on-health-failure #false` to keep
+  the old behaviour. The hop counts as an attempt (`retry-policy`
+  `max-attempts`) and against the fallback's `max-attempts`.
+- **A `fallback-upstream`'s `provider` and `skip-if-unhealthy` apply (#899).**
+  Both were read and never applied. A fallback with `skip-if-unhealthy #true`
+  whose targets all fail their health check is now passed over, on every hop
+  (before the request and after a failed attempt), without counting against
+  `max-attempts`. A fallback's `provider` now reads the tokens of its
+  responses (the token rate limit's actual usage, streamed token counts). A
+  `fallback-upstream` without `provider` keeps the route's `inference`
+  `provider`; it used to stand for `generic`. The `provider` a
+  `model-routing` rule names, also recorded and not used until now, takes
+  effect for these counts too.
+
+### Fixed
+- A refused HTTP/2 stream (`REFUSED_STREAM`, or a stream above a `GOAWAY`'s
+  last stream id) that the proxy sends again no longer counts as a failure of
+  its target on the first attempt; later attempts still count (#882).
+- On a reload that drops a route, its error pages, API schema validator and
+  static file server are removed after the route table is swapped, so a
+  request still routed to it in between is served with them (#886).
+- `zentinel_fallback_exhausted_total` (#899) counts a request whose fallback
+  trigger fired with no fallback left (each one tried or skipped, or the
+  route's or the fallback's `max-attempts`, or a body too large to replay,
+  refused the hop), once per request. It used to count only a request that
+  had fallen back and then found no target to select.
+- Fallback triggers on a failed attempt (#890): `on-connection-error` and
+  `on-error-codes` send the request to the route's next fallback upstream (see
+  the upgrade notes). The upstream the attempt failed on has the failure
+  counted once against its circuit breaker, and a fallback's `model-mapping`
+  applies to these hops too. A retry after a request fell back stays on the
+  fallback instead of returning to the upstream it fell back from.
+- MCP routes that front several servers (#877, #878, #879): the gateway sends
+  each server the `MCP-Protocol-Version` it agreed to in `initialize`, on its
+  own calls and on proxied tool calls (it sent `2026-07-28` to every server,
+  which a strict `2025-06-18` server refuses with `400`). A server that speaks
+  only `2026-07-28` is detected with `server/discover` and spoken to without a
+  handshake, with the request metadata in `_meta` and the `Mcp-Method` and
+  `Mcp-Name` headers; tool calls to such a server failed with "upstream is not
+  reachable". A listing opens a session on servers the client holds none
+  with, concurrently, opens a new one when a server answers `400` or `404`, and
+  hands the client the updated token; a server that requires a session left
+  its tools out of a new client's `tools/list`. Merged listings carry
+  `resultType`, `ttlMs: 0` and `cacheScope: "private"`, which `2026-07-28`
+  requires.
+- `zentinel_scoped_requests_total` and
+  `zentinel_scoped_request_duration_seconds` were exported but always empty.
+  Each proxied request is now recorded in them where it is counted in
+  `zentinel_requests_total`, labelled with the namespace and service of its
+  route (both empty for a global route) (#891).
+- The token budget status of a tenant whose period had ended kept reporting
+  the old period's usage, and `exhausted` if it was spent, until its next
+  request. It now shows the new period (#892).
+- The static file cache's `max_age` argument was ignored: entries went stale
+  after the default hour whatever it was set to (#893).
+- Five metric families were registered and exported but never recorded
+  (#896). Each is now recorded, unscoped and with the `namespace` and
+  `service` of the request's route:
+  `zentinel_active_requests` / `zentinel_scoped_active_requests` (every
+  request, from its first hook to its access-log hook),
+  `zentinel_upstream_attempts_total` and its scoped twin (one per selection of
+  a target, retries and multiplexed MCP calls included),
+  `zentinel_upstream_failures_total` and its scoped twin (once per attempt,
+  where the failure counts against the target's circuit breaker; `reason` is
+  one of a fixed set), `zentinel_scoped_rate_limit_hits_total` (requests a
+  global, route or inference token rate limit refused; `policy` is `global`,
+  `route` or `inference`) and `zentinel_circuit_breaker_state` /
+  `zentinel_scoped_circuit_breaker_state` (0 closed, 1 open, 2 half-open,
+  updated after a target is selected and after a result is reported). The
+  circuit-breaker gauges are now labelled `upstream` and `target` instead of
+  the unused `component` and `route`.
+- An inference `budget` with `rollover #true` took the tokens a tenant left
+  unused off the next period's budget instead of adding them: 300 of 1000
+  used left 300 for the next period, not 1700. The unused tokens now raise the
+  next period's allowance, capped at one period's `limit` (a period in which
+  the tenant sent nothing carries the whole `limit`), and the check, alerts,
+  burst allowance and budget status count against that allowance. Routes with
+  `rollover` now let tenants use more tokens after a light period, not fewer
+  (#897).
+
+### Added
+- MCP upstream credentials from an authorization server (#793): a
+  `credentials { client-credentials { } }` block makes the proxy get access
+  tokens for an upstream MCP server with the OAuth `client_credentials` grant
+  (`token-endpoint`, `client-id`, `client-secret-env` or
+  `client-secret-file`, optional `scope`, RFC 8707 `resource` and
+  `client-auth "post"`), instead of a static `bearer-env` or `bearer-file`.
+  Tokens are fetched when first needed, by one request however many arrive
+  at once, cached and renewed at 80% of their lifetime; a failed renewal
+  keeps the unexpired token, and without one nothing is sent to the upstream
+  (`503`, or the server is left out on a route with `upstreams`). An
+  upstream's `401` with `error="invalid_token"` drops the token (at most once
+  every 10 seconds). A reload re-reads the client secret and keeps the token
+  of an unchanged grant. Defaults: 300 s lifetime without `expires_in`, a
+  refused token dropped at most every 10 s, 1–30 s backoff after a failed
+  token request, and the first token fetched by the first request that needs
+  it. The secret and tokens are never logged; new metric
+  `zentinel_mcp_upstream_token_fetch_total{upstream,result}`.
+- MCP session binding (#793): on a route with `upstreams` and
+  `authorization`, the gateway's session token is bound to its caller, and
+  one caller's token gives another none of its upstream sessions (see the
+  upgrade notes).
+- Agent `response-body-mode "stream"` and `"hybrid"` / `"hybrid:<bytes>"`
+  (#835): response bodies sent to agents chunk by chunk, each chunk forwarded
+  to the client once the agents have decided on it, so the proxy holds no more
+  of the body than the chunk at hand. An agent can drop a chunk or replace it
+  with data of any length (the client's response carries no `Content-Length`
+  when agents see its body); a replacement that is not valid base64 follows
+  the filter's `failure-mode`. A block, redirect or challenge on a chunk
+  answers with the block response while the response header is unsent, and
+  otherwise aborts the response, leaving the chunked body without its last
+  chunk. A failed or timed-out chunk call follows the filter's `failure-mode`.
+  When a route's agents disagree, `buffer` wins over `hybrid` over `stream`,
+  as for request bodies.
+- MCP routes that front several servers (#795): the gateway answers
+  `server/discover` and `ping`, and answers `initialize` with the client's own
+  revision when it accepts it (it answered `2026-07-28` to every client) and
+  advertises `prompts`. It sends `notifications/cancelled` to the servers the
+  client holds sessions with, and finishes each upstream handshake with
+  `notifications/initialized`. A client's JSON-RPC response gets `400`. Refusals
+  are counted in `zentinel_mcp_calls_total` with `decision="unsupported"`.
+  [MCP features by route kind](https://github.com/zentinelproxy/zentinel/blob/main/crates/proxy/docs/mcp-protocol-features.md)
+  lists what works on each kind of route.
+- MCP routes can be OAuth protected resources (#793, phase 1): an
+  `authorization` block in `mcp` (`resource`, `authorization-server`,
+  `issuer`, `jwks-uri`, `algorithms`, `leeway-secs`, `scopes-supported`,
+  `challenge-scope`). The route publishes its metadata (RFC 9728) at
+  `/.well-known/oauth-protected-resource<path>`, answers a request without a
+  token with `401` and a `WWW-Authenticate` challenge, and accepts only JWT
+  access tokens (RFC 9068) signed by the issuer's keys, issued for `resource`
+  and not expired. The issuer's keys are fetched in the background and kept
+  fresh; when none are available the route answers `503`. The client's
+  `Authorization` header is not passed on to the upstream. `none` and the
+  `HS*` algorithms are refused at load. Tokens must carry the RFC 9068
+  `typ` `at+jwt` unless `require-at-jwt-typ #false` is set, which many
+  authorization servers (sending `typ` `JWT`) need. Two routes may not share
+  a `resource`. Any valid token gets the route's
+  policy unless the route has grants (below). Metrics:
+  `zentinel_mcp_auth_decisions_total{route,outcome}`,
+  `zentinel_mcp_auth_jwks_refresh_total{route,result}`,
+  `zentinel_mcp_auth_jwks_age_seconds{route}`.
+- An audit trail of MCP calls (#794): with an audit log configured, every
+  `tools/call`, `resources/read` and `prompts/get` on an MCP route, plain or
+  multiplexing, is written as one `mcp_call` event when the request ends,
+  whether it was forwarded or refused. The event has the correlation id, the
+  route, the upstream and its target, the method, the name as the client sent
+  it and as the upstream knows it (without the prefix on a multiplexing
+  route), a digest of the MCP session id (never the id or the gateway's
+  session token), the caller of a route with `authorization` (`sub`,
+  `client_id`, `iss`; never the token), the decision (`allowed`, `denied`,
+  `rate_limited`, `agent_refused`, `insufficient_scope` (with the grants
+  below), `unroutable`, `upstream_unavailable`), the
+  upstream's status, the status the client got, and the duration. Arguments
+  and results are never written; `mcp { audit { arguments "size" } }` adds
+  their size, `"hash"` their size and SHA-256. Names are cut to 256 bytes.
+  `log-mcp-calls #false` in `audit-log` turns the events off.
+- MCP authorization grants (#793, phase 2): `grant scope="..."`,
+  `grant client="..."` (`client_id`, or `azp`) and `grant subject="..."`
+  in an `mcp` block with `authorization`, each with `methods` and `tools`
+  allow and deny lists. A request is allowed when one grant the caller
+  matches allows both its method and its tool, and no grant it matches denies
+  either; grants are never pooled. A caller matching no grant can only
+  `initialize`, `ping`, `server/discover` and send notifications. A call outside the caller's grants gets `403` with
+  `WWW-Authenticate: Bearer error="insufficient_scope", scope="...",
+  resource_metadata="..."` naming the caller's scopes and those that would
+  allow it (a JSON-RPC error body on a route with `upstreams`);
+  `tools/list`, `resources/list` and `prompts/list` show only what the
+  caller may use, on plain and multiplexing routes, whatever
+  `filter-tool-list` says. A `grant` without `authorization` is a configuration
+  error, in KDL, JSON and TOML. Refusals are counted as `insufficient_scope`
+  in `zentinel_mcp_auth_decisions_total` and `zentinel_mcp_calls_total`,
+  and as the `mcp_call` audit decision `insufficient_scope`.
+- MCP upstream credentials (#793, phase 3): `credentials { bearer-env "VAR" }`
+  or `credentials { bearer-file "/path" }` in a plain route's `mcp` block, or
+  in an `upstreams` entry (`upstream "github-mcp" prefix="github" {
+  credentials { ... } }`) on a route with several. The token is sent as
+  `Authorization: Bearer <token>` on every request to that upstream, proxied
+  or made by the gateway itself (era probe, `initialize`, listings,
+  notifications), in place of whatever `Authorization` the request carried;
+  a shadowed copy goes without it. It is read at startup and on every reload:
+  an unset variable or a missing, unreadable or empty file stops startup and
+  rejects a reload. It is never logged, audited or shown by the `config`
+  handler. Credentials on a route without `authorization` are allowed with a
+  warning. Checked the same way in KDL, JSON and TOML.
+
+### Documentation
+- A2A streaming (#796): policy and method-keyed rate limits apply when a
+  `SendStreamingMessage` or `SubscribeToTask` stream is opened (a refused call
+  opens no stream), now tested end to end for both. The config schema says
+  which timeouts apply to an open stream: the upstream read timeout per read
+  (an agent silent for longer is cut off), the listener's
+  `request-timeout-secs` only while the request is read, and nothing to its
+  total duration.
+- A2A skills (#796): there are no per-skill rate-limit keys or metrics,
+  because an A2A v1.0 request does not name a skill (skills are only declared
+  in the agent card, and the agent picks one).
+- Fronting several A2A agents behind one endpoint is out of scope; the config
+  schema says why (#796).
+
+---
+
+## 26.11_12
+
+**Date:** 2026-11-28
+**Crate version:** 0.6.66
+
+### Upgrade notes
+- **Multiplexing MCP routes.**
+  On a route that fronts several MCP servers (`mcp { upstreams { ... } }`
+  with two or more), the route's agent filters now run on every request,
+  including `initialize`, `tools/list` and the other methods the proxy answers
+  itself, before the body is read or an upstream is contacted. From 0.6.40 to 0.6.65 these
+  requests were answered without consulting them, so an `auth` agent on such a
+  route did not gate them. Expect agent decisions (for example `401`s) on these
+  requests where there were none.
+- **Hostname targets (#864).** For a target written as a hostname
+  (`target "api.internal:8080"`), request results were recorded under the
+  address the name resolved to, so the target's circuit breaker never counted
+  a failure, `adaptive` and `peak_ewma` balancers got no latency, and an
+  upstream whose targets were all held out still looked healthy (a route's
+  `fallback` did not trigger). Results are now recorded under the configured
+  target. The breaker of a hostname target therefore opens as configured; an
+  upstream without a `circuit-breaker` block has the default one (opens after
+  5 failures in a row, a status of 500 or more counts, stays open 30 s). For an
+  upstream with a single hostname target, the proxy refuses requests while it
+  is open. Review `failure-threshold` and `timeout-seconds` on such upstreams.
+  The addresses one name resolves to share that target's breaker. Targets
+  written as addresses are unchanged.
+- **Inference fallback mapping (#865).** When a request falls back to another
+  upstream with a `model-mapping`, the fallback upstream now receives the
+  mapped model in the body; it received the original before. The mapping also
+  applies on routes without token limits.
+- **`least_tokens_queued` (#865).** The balancer now sees the tokens queued
+  on each target and spreads load accordingly; it picked the first target
+  before.
+- **A2A refusals (#866).** A request refused by an `a2a` route's policy gets
+  a JSON-RPC error that echoes the request `id` (`403`, `-32600`; `-32700` for
+  a body that cannot be parsed); a rate-limited call gets `429`, `-32000`.
+
+### Added
+- Inference `rate-limit` and `budget` take `key "header:<name>"` (default
+  `"client-ip"`) and `missing-key "client-ip" | "reject"`; a request without
+  the header falls back to the client address or gets `401`. Header values are
+  hashed before they are used as keys or logged (#863, closes #861).
+- A2A (#866, part of #796): rate-limit filter keys `a2a-method` and
+  `client-ip-and-a2a-method`; `zentinel_a2a_calls_total{route,method,decision}`;
+  `on-uninspectable-body` on `a2a`; `agent-card-url` rewriting and
+  `filter-agent-card` (capabilities the route refuses are turned off); a health
+  check `type "a2a" { path; expected-skills }` that reads the agent card.
+- `zentinel_least_tokens_queued_tokens{target}` (#865).
+
+### Fixed
+- `GET /.well-known/agent-card.json` on an `a2a` route returned `403` (#866).
+- The fallback upstream's body and least-tokens queues are tested end to end;
+  #792 is closed (#865).
+
+---
+
+## 26.11_11
+
+**Date:** 2026-11-27
+**Crate version:** 0.6.65
+
+### Upgrade notes
+- **Multiplexing MCP routes.**
+  On a route that fronts several MCP servers (`mcp { upstreams { ... } }` with
+  two or more), a `tools/call` is now sent to the route's body agents before an
+  upstream is contacted, whatever their body mode, is checked against rate
+  limits keyed `mcp-tool` or `client-ip-and-mcp-tool`, and is counted in
+  `zentinel_mcp_calls_total`. From 0.6.40 to 0.6.64 these did not run for such
+  calls. Expect agent decisions and `429`s on these routes where there were
+  none.
+- **MCP protocol revisions (#854).** A route that leaves
+  `require-validated-version` unset now accepts `2026-07-28` and later, the
+  earlier revisions `2025-03-26`, `2025-06-18` and `2025-11-25`, and requests
+  without `MCP-Protocol-Version` (taken as `2025-03-26`), all under the same
+  method and tool policy from the body; it refused all but `2026-07-28` and
+  later before. Other values are refused. `#true` keeps the strict behavior and
+  `#false` still accepts any version.
+- **Inference limits count the prompt (#855).** On inference routes with a
+  token `rate-limit`, a `budget`, cost attribution, or `model-routing` without
+  a model header, the request body is read once, before an upstream is chosen
+  (bounded by `max-body-size`, `413` above it), and tokens are estimated from
+  it; the estimate was made from an empty body before. Large prompts that
+  passed may now get `429`.
+- **Inference usage is counted (#857).** The usage a provider reports in a
+  JSON (non-streamed) response is counted; it was counted as 0, so budgets did
+  not fill and rate limits were not corrected. Streamed Anthropic responses
+  keep their input tokens. Budgets now run down at the real rate.
+- **PII detection actions (#856).** `pii-detection { action "block" }` checks
+  the prompt with the guardrail agent before an upstream is chosen and refuses
+  a request with PII in it (new `block-status`, default `400`, and
+  `block-message`; `failure-mode` applies when the check cannot be made); it
+  did nothing before. `action "redact"` never took effect and is now refused
+  when the configuration loads. `action "log"` is unchanged.
+
+### Added
+- Model routing takes the model from the request body's `model` field when no
+  `x-model` or `x-model-id` header is sent; the headers keep precedence. Cost
+  attribution uses the same model (#855).
+- The inference cost metrics are exported: `zentinel_inference_cost_total`,
+  `zentinel_inference_cost_per_request`,
+  `zentinel_inference_input_tokens_total` and
+  `zentinel_inference_output_tokens_total` (#857).
+- End-to-end tests for the inference features: token limits per client,
+  budgets, cost, PII in responses, model routing, streamed token counts and
+  the inference health check (#857, part of #792).
+
+### Fixed
+- The inference health check reads the whole response; a models list that
+  arrived in more than one read was cut off and a healthy provider was marked
+  down (#857).
+- PII detection on streamed responses runs whenever it is enabled; it ran only
+  on routes that also had a token limit, budget or cost attribution (#857).
+- Token limits and budgets are no longer charged for CORS
+  preflights and geo-blocked requests (#855).
+
+### Known issues
+- The model fallback mapping reports `X-Model-Mapping` but the fallback
+  upstream still receives the original model, and `least_tokens_queued` load
+  balancing always picks the first target. Both have ignored tests (#792).
+
+---
+
+## 26.11_10
+
+**Date:** 2026-11-26
+**Crate version:** 0.6.64
+
+### Upgrade notes
+- **Content Scanner agent 0.6.0 (#850).** `zentinel bundle install
+  content-scanner` installs 0.6.0. A request without a `Content-Type`, or with
+  one naming no media type, is now scanned whatever `content_types` says;
+  before, an upload sent without the header reached the upstream unscanned.
+  Expect more bodies going to `clamd`; a detection in such a request now gets
+  `403`. A marked request that sends no body no longer stays in memory.
+- **MQTT Gateway agent 0.6.0 (#850).** `zentinel bundle install mqtt-gateway`
+  installs 0.6.0. Every MQTT packet in a WebSocket frame is checked, including
+  the continuation frames of a split message; before, only the first packet of
+  each binary frame was, and the rest reached the broker unchecked. A frame
+  that does not split cleanly into packets is dropped as a whole, and a
+  malformed packet that crashed the agent is refused.
+- **`chunk-timeout-ms` applies (#848).** In `request-body-mode "stream"` or
+  `"hybrid"`, each request body chunk call is held to the smaller of
+  `timeout-ms` and `chunk-timeout-ms`; it used to run under `timeout-ms` only.
+  With the defaults (1000 and 5000) nothing changes; a `chunk-timeout-ms`
+  below `timeout-ms` now takes effect.
+- **Replacement chunks keep their length (#847).** In stream mode, when the
+  request declared a `Content-Length`, an agent's replacement chunk of another
+  length follows the body agents' `failure-mode` (`closed`: 503; `open`: the
+  original chunk is forwarded) instead of breaking the upstream request. A
+  chunked body takes a replacement of any length.
+- **`response-body-mode` is reported (#844).** It is not applied (response
+  bodies go to agents buffered), and a value other than `"buffer"` is now
+  reported as ignored when the configuration loads and by `zentinel lint`.
+
+### Added
+- Agent setting `body-agent-time-ms`: the most time the agents may spend on
+  one streamed request body, summed over its chunk calls. Once spent, a
+  `closed` filter refuses the request with 504 and an `open` one sends the rest
+  of the body on without the agents (#848).
+- Metrics for request bodies streamed to agents, per route:
+  `zentinel_agent_body_chunks_total`, `zentinel_agent_body_bytes_total`,
+  `zentinel_agent_body_chunk_duration_seconds` and
+  `zentinel_agent_body_time_exceeded_total{failure_mode}` (#849).
+
+### Dependencies
+- Bundle: `content-scanner` 0.5.0 → 0.6.0, `mqtt-gateway` 0.5.0 → 0.6.0 (#850).
+
+---
+
+## 26.11_9
+
+**Date:** 2026-11-26
+**Crate version:** 0.6.63
+
+### Upgrade notes
+- **WAF agent 0.5.0 (#840).** `zentinel bundle install waf` installs 0.5.0.
+  Header values and request bodies are matched as sent and percent-decoded,
+  as the path and query string already were: an encoded payload in a form
+  body or a header (`id=1%27%20OR%20%271%27%3D%271`) scored nothing before and
+  now scores as it does in the query string. Values that match only once
+  decoded add detections on existing traffic; check detect-only logs before
+  tightening thresholds.
+- **GraphQL Security agent 0.6.0 (#840).** `zentinel bundle install
+  graphql-security` installs 0.6.0. Up to 0.5.0, depth, complexity, alias and
+  introspection checks ignored the selections inside named fragments, so a
+  query moved into a fragment passed those limits; such queries can now be
+  refused. Fragments that spread each other in a cycle are refused with
+  `INVALID_REQUEST` instead of exhausting the agent's stack.
+- **Streaming request chunk replacements (#841).** In `request-body-mode
+  "stream"`, an agent's replacement of a request body chunk was sent upstream
+  as the base64 text the protocol carries it in; the upstream now gets its
+  bytes. A replacement that is not valid base64 follows the body agents'
+  `failure-mode` (`closed`: 503; `open`: the original chunk is forwarded with
+  a warning). A replacement of a different length still leaves the request's
+  `Content-Length` unchanged (#842).
+
+### Dependencies
+- Bundle: `waf` 0.4.1 → 0.5.0, `graphql-security` 0.5.0 → 0.6.0 (#840).
+- `kube` 5.1.0 → 5.2.0 for RUSTSEC-2026-0600 (the Gateway API controller uses
+  `rustls-tls`, not the affected `openssl-tls`) (#845).
+
+---
+
+## 26.11_8
+
+**Date:** 2026-11-25
+**Crate version:** 0.6.62
+
+### Upgrade notes
+- **Header limits answer 431 (#832).** A request over `max-header-count` or
+  `max-header-size` was refused with 500; it now gets 431 Request Header
+  Fields Too Large, with the usual JSON error body and `Connection: close`.
+  This applies to proxied routes, static routes and builtin routes with
+  `filters`. The refusal is counted as `proxy_error_431` instead of
+  `proxy_error_500`, and a route's error page for 500 no longer answers these
+  requests; one for 431 does.
+- **`zentinel bundle install --skip-verify` (#829).** The `.sha256` file is
+  always requested now. An archive whose checksum can be read and does not
+  match is no longer installed (it used to be installed and shown as
+  `unverified`); a mirror with out-of-date `.sha256` files has to be
+  corrected. Only when the checksum cannot be fetched or read does
+  `--skip-verify` install anyway, with a warning naming the URL and the
+  reason. Runs without `--skip-verify` are unaffected.
+- **ZentinelSec agent 0.6.0 (#831).** `zentinel bundle install zentinelsec`
+  installs 0.6.0, built on zentinel-modsec 0.13.1: a rule's `status` now sets
+  the response status of a deny. With stock CRS, attacks still answer 403; the
+  configuration checks 901001 and 901500 now answer 500 instead of 403.
+- **Library API (`zentinel-proxy` crate).** `bundle::download_agent` takes a
+  `ChecksumPolicy` instead of a bool and returns `ChecksumOutcome` in
+  `DownloadResult::checksum`; `FetchError::ChecksumMismatch` gains `url` (#829).
+
+### Fixed
+- A changed geo database is read on a blocking thread, so a large MaxMind file
+  no longer holds up the other tasks on the startup runtime (the configuration
+  reload handler, certificate and ACME tasks), and a configuration reload no
+  longer waits for a database read to finish (#830).
+- The Gateway API controller writes `service ""` for a GRPCRoute backend's gRPC
+  health check, which asks for the whole server's health; the proxy used to
+  read the missing line as `grpc.health.v1.Health`, and a backend that reports
+  only overall health was marked unhealthy (#837).
+
+### Dependencies
+- Bundle: `zentinelsec` 0.5.4 → 0.6.0 (#831).
+
+---
+
+## 26.11_7
+
+**Date:** 2026-11-23
+**Crate version:** 0.6.61
+
+### Upgrade notes
+- **Agent call slots (#825).** A call to an agent waited for one of the
+  agent's `max-concurrent-calls` slots without a limit, and its `timeout-ms`
+  started only once it had one. The call's `timeout-ms` (the filter's, else the
+  agent's) now covers the wait and the call together. A call that gets no slot
+  in time is not made and follows the filter's `failure-mode`: `closed`
+  answers 504, `open` continues without the agent. It is logged as `No free
+  agent call slot within the timeout; agent not called` and does not count
+  against the agent's circuit breaker. Under load, a busy agent now produces
+  504s (or skipped inspection) where requests used to queue; raise
+  `max-concurrent-calls` or the agent's capacity if they appear.
+- **Geo databases are checked when they open (#826).** At startup, in
+  `zentinel test` and `zentinel validate`, and on a reload, an IP2Location file
+  shorter than the size its header records, and any geo database that fails
+  its trial lookups, is treated like a file that does not open: startup and
+  the two commands fail naming the file, and a reload naming it is rejected.
+  Such a file used to open, and the lookups that read its missing part applied
+  `on-failure`. When the file of a filter in use is replaced by one that fails,
+  the database in use stays and an error is logged.
+
+### Fixed
+- A geo database replaced by renaming a new file over it is read again every
+  time, not only the first time (on Linux the watch ended with the replaced
+  file). The watcher watches each database's directory, and a file changed
+  without an event (a symlink into another directory, a ConfigMap swap) is
+  found by a check every 5 seconds (#826).
+- Two geo databases that change within the 500 ms batching window are both
+  read again; the second used to be dropped (#826).
+
+---
+
+## 26.11_6
+
+**Date:** 2026-11-23
+**Crate version:** 0.6.60
+
+Maintenance release on top of 26.11_5.
+
+### Fixed
+- The geo filter lookup cache keeps at most 100,000 results per filter. When
+  it is full, expired entries are removed first, and a result that still finds
+  no room is not cached; the lookup itself is unchanged (#822).
+- The inference rate limiter (`inference { rate-limit }`) drops the buckets of
+  idle clients every 5 minutes and keeps at most 100,000 per kind; its cleanup
+  was never run before. A client that finds no room is checked against a
+  bucket that is not kept, so one request still cannot take more than
+  `burst-tokens` (#822).
+
+### Dependencies
+- Two `.cargo/audit.toml` ignore entries that no longer matched any crate are
+  removed (RUSTSEC-2025-0069, RUSTSEC-2025-0057) (#819).
+
+---
+
+## 26.11_5
+
+**Date:** 2026-11-23
+**Crate version:** 0.6.59
+
+Correctness release. Most of the changes come from the same contributor review
+as 26.11_4 and fix settings that were accepted and then misread, or features
+that did not do what their configuration said: values of the wrong type or out
+of range were loaded as some other value, the inference prompt check never ran,
+the response cache shared entries between hosts, a `POST` could reach the
+upstream up to 16 times, a TLS listener or geo filter that failed to load was
+skipped silently, and agents were sent compressed bodies. Several of them reject
+configurations that used to load, and some change what reaches the upstream,
+the agents and the logs: **read the upgrade notes before upgrading**, and run
+`zentinel test --strict` against your configuration.
+
+### Upgrade notes
+- **Values of the wrong type are an error (#713).** A setting written with a
+  value of another type than it takes (`max-connections-per-client "100"`,
+  `client-auth "true"`, `min-version 1.3`, `timeout-secs "30"`, a header value
+  that is not a string), with no value, or as `name=value` where it takes an
+  argument (`failure-mode mode="closed"`) used to load with the setting's
+  default; it now fails at load and on reload, naming the setting and the type
+  it takes. A `tls { }` block on a listener with `protocol "http"`, or with no
+  `protocol`, used to be dropped (plain HTTP was served); it is now an error.
+  Add the quotes, remove them, or add `protocol "https"`. Three values now take
+  effect where the default applied: `expected-status` written as a number
+  (`expected-status 204` meant 200), a fractional `max-decompression-ratio`,
+  and `cookie-ttl` as a numeric string (`"7200"` meant 3600).
+- **TLS versions are checked (#750).** `min-version`/`max-version` accept only
+  `1.2`, `tls1.2`, `tlsv1.2`, `1.3`, `tls1.3`, `tlsv1.3` (any case); anything
+  else (`"TLS 1.3"`, `"tls13"`, `"1.0"`, `""`) was read as TLS 1.2 and is now an
+  error. A `min-version` above `max-version` used to enable both versions with
+  a warning and is now an error. Write `"1.2"` to keep what an unrecognised
+  value did.
+- **Integers outside their setting's range are an error (#777).** They were
+  narrowed or clamped silently (`default-ttl-secs -1` became 2^64-1, `port 70000`
+  became 4464). Status-code settings (`status-code`, `block-status`,
+  `cacheable-status-codes`, `on-error-codes`, `expected-status`) take 100-599;
+  `stale-while-revalidate-secs` and `stale-if-error-secs` take at most
+  4294967295. Negative or overlong duration strings (`cookie-ttl "-1h"`,
+  `reload-interval "-1h"`) are errors as well.
+- **Upstream and agent references are checked by kind and scope (#762).**
+  `shadow` upstream, `fallback-upstream`, `mcp` `upstreams`, `model-routing`
+  upstreams and `default-upstream`, enabled `guardrails` agents, and the agent
+  of an agent filter in a namespace or service are now checked, and a qualified
+  id (`ns:name`) must name a resource of the right kind. Such a reference that
+  does not resolve used to load and fail at request time (500, 502, 503, or a
+  shadow that mirrored nothing); the configuration is now rejected and a
+  reload of it refused.
+- **`client-ipv6-prefix-length` written twice in `system` is an error** (the
+  second copy was ignored) (#802).
+- **Certificate and key pairs are checked (#806).** A `cert-file`/`key-file`
+  pair whose key does not belong to the certificate used to load and fail every
+  handshake; the listener now fails to start (or the reload is refused) with an
+  error naming both files. Such a pair in a scanned certificate folder is
+  skipped with a warning. A reload also refuses an expired ACME certificate and
+  keeps the pair it serves; at startup an expired ACME certificate is still
+  loaded so the listener can start and renew it.
+- **Inference prompt check (#764).** On an inference route with an enabled
+  `prompt-injection` block, the check never ran. It now does: the whole request
+  body is read (up to the route's `max-body-size`, 413 above it, also under
+  `failure-mode "open"`) and the agent answers before the request is
+  forwarded. Flagged content is refused with `block-status`, and with
+  `failure-mode "closed"` a body whose text cannot be extracted, or a check that
+  fails or times out, is refused too. Such refusals are counted under
+  `zentinel_blocked_requests_total{reason="prompt_check_failed"}`. Set
+  `enabled #false` to keep forwarding as before.
+- **WebSocket inspection (#742).** On a route with `websocket-inspection #true`,
+  a frame larger than the new `websocket-max-frame-size` (default 1MB, the
+  previous fixed limit) or with an RSV bit set used to be forwarded without
+  inspection; it now closes the connection with 1009 or 1002 under either
+  `failure-mode`, counted as `websocket_frame_undecodable` in
+  `zentinel_blocked_requests_total`. `Sec-WebSocket-Extensions` is removed from
+  the upgrade request on such routes, so `permessage-deflate` is no longer
+  negotiated (an offer of it used to turn inspection off for that connection).
+  Raise `websocket-max-frame-size` (up to 16MB) for routes that carry larger
+  frames.
+- **Agents built on `zentinel-agent-protocol` (#723).** `UdsAgentServerV2`
+  answered an event it could not decode with `Allow`. It now logs an error and
+  closes the connection, so the proxy sees a failed call and the filter's
+  `failure-mode` applies (`closed`: 503/504, or close code 1011 for a WebSocket
+  frame); an undecodable `Configure` is no longer taken as accepted.
+  `RequestComplete` is the exception: logged, connection kept. Agents that
+  decode every event are not affected. The change is in the agent-side
+  server, so an agent picks it up when it is rebuilt against
+  `zentinel-agent-protocol` 0.6.59.
+- **Response cache key (#687).** The key now includes the route, method and
+  normalised host, so two hosts or two routes no longer share an entry. Entries
+  written before the upgrade are not found: the cache starts cold, and old
+  disk entries age out through eviction. Purge still matches by path for every
+  host and route.
+- **Metric label (#695).** Requests whose method is not one of `GET`, `HEAD`,
+  `POST`, `PUT`, `DELETE`, `CONNECT`, `OPTIONS`, `TRACE`, `PATCH` are counted
+  under `method="<other>"` in `zentinel_requests_total`,
+  `zentinel_request_duration_seconds` and the `zentinel_scoped_*` equivalents.
+  Methods are case-sensitive, so `get` is `<other>`. Dashboards that select a
+  non-standard method need `method="<other>"`; the access log keeps the method
+  as received.
+- **Access log (#780).** Entries now include the query string (`query` in JSON,
+  `?query` in the combined request line), as sent by the client; set
+  `access-log { fields { query #false } }` to leave it out. The combined format
+  shows `HTTP/1.0` and `HTTP/2.0` where it always showed `HTTP/1.1`. The
+  `fields` block is now read: a key set to `#false` is left out, and a value
+  that is not `#true`/`#false`, a `fields` that is not a block, a repeated
+  key, or `include-trace-id` disagreeing with `fields { trace-id }` fails the
+  load.
+- **More forwarding headers are removed from untrusted peers (#803):**
+  `X-Forwarded-Client-Cert`, `X-Forwarded`, `Forwarded-For`,
+  `X-Original-Forwarded-For` and `X-Host` (and their `_` spellings). A backend
+  that reads one of them from a proxy in front of Zentinel needs that proxy in
+  `trusted-proxies`.
+- **Circuit breaker counting (#715).** An upstream error after the connection
+  was established was reported twice, so the default `failure-threshold` of 5
+  opened the breaker after about three requests that failed with an error that
+  is not retried; it now takes five. Lower `failure-threshold` to keep the
+  earlier sensitivity.
+- **Retries after an upstream error (#738, #766).** A request that failed
+  after it may have reached the upstream (the upstream closed the connection
+  without answering, or a reused connection turned out to be closed) was sent
+  again whatever its method, up to Pingora's limit of 16 attempts. A
+  non-idempotent request (`POST`, `PATCH`, ...) is now sent again only with
+  `retry-policy { retry-non-idempotent #true }`, and a body larger than the
+  retry buffer is not sent again at all. An HTTP/2 upstream that says it did
+  not process the request (`REFUSED_STREAM`, `GOAWAY` not covering the stream)
+  still gets it again whatever the method. Every retry after an error now
+  counts against the route's `max-attempts` (with `max-attempts 3` and an
+  upstream that drops every request, a `GET` reached it 16 times). Refused
+  retries are counted in `zentinel_upstream_retries_refused_total`.
+- **TLS listeners that cannot be built stop startup (#740, #772).** An `https`
+  or `h2` listener whose certificate or key file is missing or not PEM, whose
+  `sni` certificate cannot be loaded, or whose `ca-file` cannot be read used
+  to be skipped while the process kept running without that port; startup
+  now exits non-zero, and `zentinel test` fails for such a configuration.
+  The example configurations that name placeholder paths under
+  `/etc/zentinel/certs` stop too until they point at real files. ACME now
+  also issues and renews certificates for `h2` listeners with an `acme`
+  block; before, that block was ignored.
+- **Geo filters (#748, #754).** `countries "RU" "CN" "KP"` applied only to the
+  first country; it now applies to all of them, so a `block` filter refuses,
+  and an `allow` filter admits, every country listed. These used to load and
+  are now errors: an unknown `action`, `on-failure` or `database-type`;
+  `action "allow"` with no `countries`; a country that is not two letters
+  (JSON and TOML: lower-case `"us"` too); a `database-path` that ends in
+  neither `.mmdb` nor `.bin` without `database-type`. A geo database that
+  cannot be opened stops startup (the filter used to be skipped), and
+  `zentinel test` and `zentinel validate` now open the databases, so a
+  pipeline that validates configurations without the database files present
+  now fails at that step. A `.MMDB` file is read as MaxMind. A configuration
+  reload now adds, changes and removes geo filters and refuses a reload whose
+  geo database does not open; with large MaxMind City databases a reload takes
+  longer, since each database is read when the new configuration is checked.
+- **Compressed request bodies sent to agents (#752).** `body-inspection {
+  decompress }` now defaults to `#true`: a `gzip`, `deflate` or `br` body is
+  decoded for the agents instead of reaching them compressed. A body that is
+  not decoded (a coding that is not supported, several codings, `decompress
+  #false`, or `request-body-mode "stream"`) is refused with 415 by an agent
+  filter that fails `closed` (the default) and is no longer sent to an `open`
+  one. A body that decodes to more than `max-inspection-bytes` is refused with
+  413 by a `closed` agent (it used to be decoded up to ten times that), and one
+  that reaches `max-decompression-ratio` with 400. The `encoding` label of
+  `zentinel_decompression_total` and `zentinel_decompression_ratio` is now
+  `gzip`, `deflate`, `br` or `other`.
+- **Body inspection content types (#756).** With a `waf` block, request bodies
+  of a `+json`/`+xml` type of a listed entry (`application/vnd.api+json`,
+  `application/soap+xml`, ...) and bodies with no `Content-Type` are now sent
+  to the agents. With a `closed` agent, an upload with no `Content-Type` that
+  is over `max-inspection-bytes` (`buffer` mode) or the agent's
+  `max-request-body-bytes` is now refused with 413, and one in an encoding that
+  is not decoded with 415. Set `body-inspection { inspect-untyped-bodies
+  #false }` to leave bodies with no `Content-Type` to the list again.
+- **Builtin routes with `filters` (#770).** The `filters` of a
+  `service-type "builtin"` route were not applied. A builtin route with
+  `filters` now passes the same checks as a proxied route: rate limits
+  (including `rate-limits { global }` and `default-rps`), agents, geo,
+  `redirect` and CORS preflight filters, the body-size and WebSocket upgrade
+  checks, and the header limits. Remove `filters` from health or readiness
+  routes that load balancers probe. A builtin route without `filters` is
+  unchanged. `max-header-count` and `max-header-size` now also apply to static
+  routes. For a request with no trace header, a builtin route's
+  `X-Request-Id` is now the id the request's log lines carry.
+- **Gateway API health checks (#729).** In the sidecar setup (controller
+  writing a config file), the generated HTTP health check now probes `/`, as
+  the controller sets it, instead of the parser default `/health`. A backend
+  that answers 200 on `/health` but not on `/` leaves the rotation; check `/`
+  on each backend before upgrading.
+- **systemd restart backoff (#808).** The shipped proxy, echo, rate limit and
+  WAF agent units and the units written by `zentinel bundle install` restart
+  after about 5, 9, 18, 34, 64 s, then every 120 s (`RestartSteps=5`,
+  `RestartMaxDelaySec=120s`), instead of every 5 s. Units from
+  `bundle install` also get `StartLimitIntervalSec=0`. systemd before 254 logs
+  `Unknown key name` for the two keys and keeps 5 s. Installed units change
+  only after reinstall.
+- **Helm chart (#809).** The chart's default `proxy.config.kdl` did not parse
+  and its probes asked the metrics port, which answered 404. The default
+  config is rewritten (one HTTP listener on 8080, one route, one upstream with
+  a TCP health check; the `https` listener is no longer in it) and adds a
+  `probes` namespace with a listener on `0.0.0.0:9091` serving `/health`,
+  `/healthz` and `/ready`. Both probes now use the new container port `health`
+  (`proxy.service.healthPort`, 9091). A release with its own
+  `proxy.config.kdl` must add such a listener on that port or override the
+  probes. The container command is `/zentinel` (the image's binary) instead of
+  `/usr/local/bin/zentinel-proxy`.
+- **Helm chart images (#811).** Both charts take their default image tag from
+  `appVersion`, which named images that were never published (`zentinel:0.1.3`,
+  `zentinel-gateway:0.6.1`), so a default install could not pull them.
+  `appVersion` is now `26.11_5` in both charts and their versions are 0.2.0.
+  A release that sets `image.tag` itself is not affected.
+- **Docker Compose (#809).** The proxy `healthcheck` is removed from
+  `docker-compose.yml` and `docker-compose.test.yml`; it could not pass (no
+  `curl` in the distroless image, and `:9090` does not serve `/health`).
+- **Library API (`zentinel-proxy` crate).** `ProcessResult` gains
+  `Undecodable { reason, forward }` and `WebSocketCodec::decode_frame` returns
+  `FrameError` (#742); `ScopedCircuitBreakerManager::is_allowed` is replaced by
+  `admit()` and `release_half_open_slot()` (#805).
+
+### Added
+- Route setting `websocket-max-frame-size` (byte count or size string, default
+  1MB, 1 byte to 16MB); `zentinel lint` warns when it is set without
+  `websocket-inspection` (#742).
+- `access-log { fields { ... } }` selects the fields of an entry (#780).
+- The Gateway API controller writes `client-ipv6-prefix-length` into the
+  generated configuration, from `CLIENT_IPV6_PREFIX_LENGTH` (default 64). A
+  value outside 1-128 stops the controller at startup (#810).
+
+- `body-inspection { inspect-untyped-bodies }` (default `#true`) (#756).
+- Loading, `zentinel lint` and `zentinel test --strict` warn about settings
+  that are read and not applied (`waf-enabled`, `ca-cert` in an upstream's
+  `tls`, `connection-pool { max-connections max-idle max-lifetime-secs }`,
+  `max-concurrent-streams`, `observability { logging { level format } }`,
+  route `cache { vary-headers ignore-query-params }`, a `cache` block inside
+  `policies`, and inference keys the parser does not read). An upstream used
+  only as a fallback is no longer reported as unused (#768).
+
+### Fixed
+- A `Cache-Control` `max-age`/`s-maxage`, or a `default-ttl-secs`, too large
+  for the system clock no longer aborts the process; the lifetime is capped
+  (#733).
+- `zentinel bundle install --skip-verify` prints a warning on stderr for each
+  agent installed without a checksum check, and its help says what the option
+  skips; the install script's errors show `sh -s -- --skip-verify` for
+  `curl | sh` (#815).
+- A reload adds rate limiters, starts health checks and installs upstream
+  pools before it swaps the routes, and removes the old ones after it, so a
+  route added or changed by the reload no longer runs briefly without its
+  limiter or pool. The pool timeout warning now reads `Upstream pool update
+  timed out after 10s; the new routes still go live and the previous pools
+  stay`, and a new `Upstream pools reloaded` line gives added, replaced and
+  removed counts (#775).
+- The load balancer no longer records a health entry under the upstream's id,
+  so a route with an `on-health-failure` fallback falls back once every target
+  fails its health check, instead of answering 503 (#715).
+- An agent call admitted as a half-open circuit-breaker trial holds its slot
+  for the length of the call and gives it back when the call ends without a
+  result, instead of keeping it until the breaker's timeout (#805).
+- Agent filters on a static route receive `X-Correlation-Id`, as on a proxied
+  route; the warnings for a body over `max-inspection-bytes` carry the agent
+  correlation id like the rest of the request's agent lines (#804).
+- ACME certificates, keys and metadata are written to a temporary file and
+  renamed into place; the key is created with mode 0600 and written first, and
+  the metadata last, so an interrupted save is renewed again (#806).
+- The Gateway API controller leaves out an HTTPRoute whose header modifier
+  names one header twice in different case, with a warning, instead of
+  generating a configuration the proxy refuses as a whole (#807).
+- The Gateway API controller writes a health check's `path`, `expected-status`,
+  `host` and gRPC `service` inside the `type` node, where the proxy reads them
+  (#729).
+- The prompt check reads the `text` parts of a message whose `content` is an
+  array, and an `input` that is an array of strings; its refusal body is valid
+  JSON whatever the `block-message` contains (#764).
+- Four ACME examples gain `protocol "https"` and `cors-headers.kdl` writes
+  `websocket #true` (#713).
+
+### Dependencies
+- `url` 2.5.8 → 2.5.9 for RUSTSEC-2026-0592, a stack overflow in
+  `Url::origin()` on nested `blob:` URLs (#817).
+- `chacha20` 0.10.0 → 0.10.2 in `Cargo.lock` (0.10.0 is yanked) (#801).
+- Minor and patch updates: `bytes`, `uuid`, `regex`, `brotli`, `clap`, `rand`,
+  `redis`, `xxhash-rust`, `smallvec`, `sysinfo` (#812); `wasmtime-wasi`
+  50.0.3 (#813); `async-memcached` 0.11 (#814).
+
+### Documentation
+- The agent protocol docs say a non-UTF-8 header value sent to an agent does
+  not round-trip, and that a value an agent writes back is sent as UTF-8;
+  tests pin this (#800).
+- `acme.md` says one ACME `sni` certificate that can no longer be read fails
+  the reload of every certificate on that listener; the embedded default
+  configuration's observability comment is corrected (#810).
+- `schema.md` describes TLS `session-resumption` and drops the out-of-date
+  "parsed but not yet applied" notes on listener TLS settings (#750).
+
+---
+
+## 26.11_4
+
+**Date:** 2026-11-22
+**Crate version:** 0.6.58
+
+Security and correctness release. Request bodies whose `Content-Type` contained
+a byte outside visible ASCII skipped the body agents when a `waf` block was
+configured, so attack payloads in such bodies reached the upstream uninspected;
+they are now inspected. Most of the other changes come from a review of the
+proxy by a contributor and fix settings that were accepted and then ignored or
+misread. Several of them reject configurations that used to load: **read the
+upgrade notes before upgrading**, and run `zentinel test --strict` against your
+configuration.
+
+### Security
+- **Request bodies are inspected when the `Content-Type` is not visible ASCII.**
+  The body-inspection allowlist read the header as text, so a value with any
+  byte outside visible ASCII (`application/json; x=\xff`) counted as no
+  Content-Type and the body was not sent to `request_body` agents, while the
+  upstream still parsed it by its media type. The allowlist is now matched on
+  the header's bytes, and an unreadable value is always inspected. Affected:
+  every release with request-body inspection since 26.01_1, with a `waf` block
+  (including the default allowlist). Workaround for older releases:
+  `content-types ""`. (#789)
+- **Forwarding headers from untrusted peers are removed** before routing, rate
+  limiting and agents: about 28 client-IP, scheme, port and original-URL
+  headers (`True-Client-IP`, `CF-Connecting-IP`, `X-Forwarded-Port`,
+  `X-Original-URL`, ...), including spellings with `_`. From trusted peers,
+  `X-Forwarded-For` is cut to start at the chosen client and `X-Real-IP` is
+  rewritten to it. (#719, #727)
+- **Release signatures are verified against the exact signer identity** in the
+  documented cosign commands. (#744)
+- **`bundle install` and `install.sh` refuse an archive whose checksum cannot
+  be fetched or read.** (#746)
+
+### Upgrade notes
+- **Duplicate configuration is an error (#703).** A single-valued child written
+  twice (`filters`, `matches`, `policies`, `timeouts`, `tls`, `retry-policy`,
+  `health-check`, scalar settings, ...), a duplicate `upstream`/`filter` id, a
+  repeated block in a `namespace`/`service`, or a duplicate key in an agent's
+  `config { }` now fails at load and on reload instead of silently using one
+  copy. Header names repeated in `set`/`add`/`rename` are compared without
+  regard to case.
+- **The proxy refuses to start when `--config` names a file that does not
+  exist** instead of writing and using a default configuration (#705).
+- **Metrics and health endpoints (#717).** Without an `address`, the metrics
+  server binds `127.0.0.1:9090` instead of `0.0.0.0:9090`; set it explicitly
+  for a remote Prometheus. The embedded default configuration no longer serves
+  `/metrics` or `/health` on `:8080`; `/metrics`, `/health`, `/healthz` and
+  `/ready` are on the admin listener only.
+- **Bodies over `max-inspection-bytes` (#693).** In `request-body-mode
+  "buffer"`, a body larger than `max-inspection-bytes` (1 MiB by default) is no
+  longer sent to agents in part: with `failure-mode "closed"` (the default) the
+  request gets 413, with `"open"` the agent is skipped with a warning.
+- **IPv6 clients are grouped by prefix (#760).** New
+  `system { client-ipv6-prefix-length }` (default 64, 1-128). Clients in the
+  same /64 share per-client connection limits, rate-limit buckets and token
+  budgets; set 128 for the old behaviour.
+- **Caching (#699).** Responses to requests with `Authorization` are cached
+  only with `public`, `s-maxage` or `must-revalidate`; responses with
+  `Set-Cookie` or `Vary: *` are not cached; other `Vary` headers keep one entry
+  per value.
+- **systemd units restart without a start limit (#721).** The shipped units
+  restart every 5 s indefinitely instead of entering `failed` after three
+  failures; alert on `NRestarts`. Installed units change only after reinstall.
+
+### Fixed
+- Health probes and the token-budget lookup no longer panic (#735).
+- Route cache keys are unambiguous, so a request can no longer get the route
+  cached for a different request (#685).
+- `query-param` route conditions, including Gateway API query matches, match
+  (#711).
+- Static routes run their agent filters before serving the file (#701).
+- Agents receive header values with non-ASCII bytes (UTF-8, otherwise Latin-1
+  per byte) instead of an empty string (#689).
+- Agents receive a proxy-generated correlation id instead of the client's
+  trace header; the trace id moves to the `X-Correlation-Id` header (#691).
+- Dropped or timed-out agent calls no longer leak pending or in-flight counts
+  (#731).
+- Circuit breakers count only upstream errors and 5xx responses and give
+  half-open slots back (#709).
+- ACME renewals are applied to the listeners without a reload (#707).
+- During a reload, a route whose filter is missing returns 503 with
+  `failure-mode "closed"` (#758).
+- The Gateway API controller escapes values it writes into the generated KDL
+  and leaves out a resource with a control character (#725).
+- Metrics no longer allocate a label string per uncommon status code (#697).
+
+### Dependencies
+- maxminddb 0.33, jsonschema 0.61, async-memcached 0.10, and a rust-minor
+  batch (#678-#681).
+
+---
+
+## 26.11_3
+
+**Date:** 2026-11-14
+**Crate version:** 0.6.57
+
+Security and correctness release. TLS settings on an agent's `grpc` transport
+were parsed and then ignored, so agent connections were plaintext or failed;
+they are now applied, and settings that cannot be applied stop the proxy from
+starting. The proxy now sends `RequestComplete` to the agents that handled a
+request, so agents can release per-request state. DNS-01 with Hetzner works
+again on the Hetzner Cloud API, with a new API token.
+
+### Upgrade notes
+- **Agent `grpc` transports with TLS options must use an `https://` address.**
+  TLS options (`ca-cert`, `client-cert`, `client-key`, or a `tls { }` block) on
+  an `http://` agent address, and `tls-insecure`, are now configuration errors
+  instead of being silently ignored. Before upgrading, run
+  `zentinel test --strict` against your configuration. `https://` agents are
+  verified against `ca-cert`, or the system trust store when it is unset.
+- **The Hetzner DNS-01 provider needs a new token.** It now uses the Hetzner
+  Cloud API (`api.hetzner.cloud`), because Hetzner shut down the DNS Console
+  and its API (`dns.hetzner.com`) on 2026-05-27. Tokens from the old DNS
+  Console do not work there. Create an API token with **Read & Write**
+  permission in the Hetzner Console, in the project that holds the zone
+  (*Security → API Tokens*), and put it where `credentials-file` or
+  `credentials-env` points. The configuration itself is unchanged. With an
+  old token, issuance fails with an authentication error that says this.
+  (#671)
+
+### Fixed
+- **DNS-01 with `type "hetzner"` works again.** Since 2026-05-27 every
+  Hetzner DNS-01 challenge failed, so wildcard certificates for zones at
+  Hetzner could not be issued or renewed. The provider now finds the zone by
+  name (walking up to the parent domain), adds the quoted challenge value to
+  the `_acme-challenge` TXT RRSet with `add_records`, waits for the Action to
+  finish, and removes only its own value with `remove_records` afterwards.
+  A wildcard and an apex challenge on the same name no longer overwrite each
+  other, and records left over from an earlier attempt are reused. (#671)
+- The error for an unknown `dns-provider` type lists `cloudflare` among the
+  valid types.
+- **WAF body inspection recognises content types regardless of case.**
+  `Content-Type: APPLICATION/JSON` (and surrounding whitespace) is matched
+  against the `content-types` allowlist like `application/json`, as RFC 9110
+  requires, so the body reaches the agent. A request is also inspected when any
+  of several `Content-Type` headers matches, not only the first.
+- **Agents receive `RequestComplete` when a request ends** — the proxy now sends
+  the lifecycle terminator to every agent that participated in the request
+  (route filters, body inspection, WebSocket inspection), deduplicated and
+  without requiring a `log` event subscription. Agents use this to release
+  per-request state on body-less requests. Correlation affinity is cleared
+  afterward. (#664)
+- **The TLS options of an agent's `grpc` transport are applied.** `ca-cert`,
+  `client-cert` and `client-key` were parsed and then dropped, so the agent
+  connection used none of them: an `http://` address with a `tls` block was
+  plaintext, and an `https://` address could not connect at all (the agent was
+  left unhealthy, and with `failure-mode "open"` requests went through
+  unchecked). `https://` agents are now verified against `ca-cert` (or the
+  system store) and present `client-cert`/`client-key` for mTLS. Options inside
+  a `tls { }` block are read as well.
+- **Agent TLS settings that cannot be applied are a configuration error**
+  instead of being ignored: TLS options on an address that is not `https://`,
+  `tls-insecure` (agent connections cannot skip verification; `tls-insecure
+  #false` no longer turns it on), a `client-cert` without a `client-key`, and
+  files that do not exist. `zentinel test --strict` no longer reports
+  `ca-cert`, `client-cert`, `client-key` and `tls-insecure` directly under
+  `grpc`/`http` as ignored settings.
+- **Release binaries no longer report their commit as `-dirty`** (#661).
+  `zentinel --version` printed `commit <sha>-dirty` for every release because
+  the build rewrites the crate manifests to the published version before
+  compiling. The release build now hides that rewrite from `git status`, and
+  warns if anything else leaves the tree modified.
+
+### Dependencies
+- `quinn-udp` 0.5.14 → 0.5.16 in `Cargo.lock` (RUSTSEC-2026-0538, a receive
+  loop that can spin after a truncated datagram). No workspace crate builds
+  `quinn` with any feature or target, so the shipped binaries were not
+  affected; this clears `cargo audit`.
+- **Gateway API controller (`zentinel-gateway`): `kube` 3.1 → 5.1,
+  `k8s-openapi` 0.27 → 0.29, `gateway-api` from a pinned git revision (0.20)
+  to 0.23.0 from crates.io.** The three have to move together, which is why
+  the kube 4 bump was blocked until `gateway-api` supported it. `gateway-api`
+  0.23 generates one module per CRD version and drops the shared `common`
+  types, so the controller now names the versions it watches explicitly:
+  HTTPRoute, GRPCRoute, Gateway and GatewayClass `v1`, TLSRoute `v1alpha3`,
+  TCPRoute `v1alpha2` and ReferenceGrant `v1beta1` — the same versions as
+  before, so clusters with the Gateway API v1.4.1 CRDs keep working (the
+  crate's default re-exports would have switched TLSRoute, TCPRoute and
+  ReferenceGrant to `v1`, which v1.4.1 CRDs do not serve). `k8s-openapi`'s
+  `latest` feature now targets Kubernetes 1.36, where an EndpointSlice's
+  `endpoints` is optional; a slice without endpoints contributes no targets.
+  kube 4 also enables client retries for non-watch requests by default and
+  replaces the global read timeout with a watcher idle timeout. The proxy
+  itself is unaffected; `zentinel-gateway` is not published to crates.io.
+  (supersedes #663, #656)
+
+---
+
+## 26.11_2
+
+**Date:** 2026-11-12
+**Crate version:** 0.6.56
+
+Maintenance release: Zentinel's Pingora fork is rebased on upstream Pingora
+0.9.1. Nothing in this release changes how Zentinel routes, inspects or blocks
+traffic, and no configuration change is needed.
+
+### Dependencies
+- **Pingora fork rebased on upstream Pingora 0.9.1**: `zentinel-pingora-core`
+  0.9.2 → 0.9.3; `zentinel-pingora-proxy`, `-cache` and `-load-balancing`
+  0.9.0 → 0.9.1; the unmodified `pingora-*` crates 0.9.0 → 0.9.1. Upstream
+  0.9.1 contains the tokio 1.54 fix the fork had already shipped in core 0.9.2,
+  so the fork now carries only its three Zentinel patches
+  (`TlsSettings::with_server_config`, `should_retry_response`, per-request
+  retry buffer size). It also requires `zstd` ≥ 0.14.3, adding `zstd` 0.14.3 /
+  `zstd-safe` 8.2.0 next to the patched 0.13.4 already in the tree. No
+  behaviour change; no configuration change.
 
 ---
 

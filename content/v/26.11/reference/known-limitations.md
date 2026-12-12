@@ -34,11 +34,6 @@ metrics address; elsewhere it is used as written.
 (listening on `0.0.0.0`), whatever files are in the working directory.
 *Workaround:* always pass `-c`.
 
-## Requests and responses
-
-**A request over a header limit gets `500`**, not `431`. See
-[Limits](/configuration/limits/#header-limits).
-
 ## Rate limiting
 
 **Release binaries limit per instance with `backend "redis"` or
