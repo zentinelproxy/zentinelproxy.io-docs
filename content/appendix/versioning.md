@@ -12,7 +12,7 @@ Zentinel uses two versioning systems for different audiences:
 
 | System | Format | Example | Audience | Used For |
 |--------|--------|---------|----------|----------|
-| **Release Version** | CalVer (`YY.MM_PATCH`) | `26.01_0` | Operators, enterprise, docs | Downloads, release tags, LTS windows, support contracts |
+| **Release Version** | CalVer (`YY.MM_PATCH`) | `26.01_0` | Operators, enterprise, docs | Downloads, release tags, issues and support requests |
 | **Crate Version** | SemVer (`MAJOR.MINOR.PATCH`) | `0.3.0` | Library consumers | Cargo.toml, crates.io, dependency management |
 
 **CalVer is the primary version.** When you deploy Zentinel, report issues, reference documentation, or verify supply chain artifacts, use the CalVer release version. SemVer exists solely for Rust's package ecosystem.
@@ -34,7 +34,6 @@ YY.MM_PATCH
 
 This provides:
 - **Age at a glance** — `25.06_3` tells you the release is from June 2025
-- **LTS windows tied to the calendar** — an LTS branch like `26.01 LTS` receives security backports for 12 months, through January 2027
 - **Upgrade urgency** — if you're running `25.06_3` and the current release is `26.01_0`, you're 7 months behind
 
 ### Crate Version (SemVer)
@@ -60,7 +59,6 @@ MAJOR.MINOR.PATCH
 | Docker image tags | CalVer (`ghcr.io/zentinelproxy/zentinel:26.01_0`) |
 | Filing issues / support tickets | CalVer |
 | Verifying supply chain signatures | CalVer (matches release tag) |
-| LTS / support contracts | CalVer series (`26.01 LTS`) |
 | Cargo.toml dependencies | SemVer (`zentinel = "0.3"`) |
 | crates.io | SemVer |
 
@@ -491,22 +489,6 @@ release, upgrade to the latest one and read the
 [upgrade notes](/operations/upgrade-guide/) for each release you skip. The
 project's [security policy](https://github.com/zentinelproxy/zentinel/blob/main/SECURITY.md)
 says the same.
-
-### Enterprise LTS
-
-Enterprise customers receive long-term support branches designated by their CalVer series:
-
-| LTS Branch | Based On | Security Fixes Until | Config Stability |
-|------------|----------|----------------------|------------------|
-| 26.01 LTS | `26.01_0` | January 2027 (12 months) | Guaranteed |
-
-LTS branches receive:
-- **Security backports** for 12 months from the initial release
-- **Configuration compatibility** — no breaking config changes within the LTS window
-- **Patch releases** on the same CalVer series (e.g., `26.01_1`, `26.01_2`, ...)
-- **Early security advisories** before public disclosure
-
-LTS is available through the [Enterprise Builds](https://zentinelproxy.io/support/) offering. See [Supply Chain Security](/operations/supply-chain/) for verification procedures.
 
 ---
 
