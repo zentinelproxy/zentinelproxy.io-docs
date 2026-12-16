@@ -46,6 +46,34 @@ the shipped configurations no longer set it. Bound load with
 proxy (a load balancer) or with the file descriptor limit (`ulimit -n`,
 systemd `LimitNOFILE=`).
 
+### Upstream Resolvers {#upstream-resolvers}
+
+```kdl
+system {
+    resolvers "172.16.0.1" "1.1.1.1"
+}
+```
+
+From 26.12_17, `resolvers` sends the DNS lookups of upstream
+[host-name targets](/configuration/upstreams/#host-name-targets)
+(`target "backend.internal:8080"`) to the nameservers listed, over UDP on
+port 53, instead of the system resolver. Use it, for example, to reach backends
+whose names only the DNS of a site-to-site VPN serves, without changing the
+host's resolver.
+
+- Requests and active health checks both resolve through these nameservers.
+  Answers are cached, refreshed and failed over between a name's addresses as
+  with the system resolver.
+- `/etc/hosts` is still read first.
+- Names resolved by service discovery (`discovery` blocks) and ACME DNS
+  propagation checks are not affected.
+- Each entry must be an IP address (IPv4 or IPv6, no port) written as a
+  string. Anything else, an empty `resolvers`, or the key written twice is a
+  configuration error.
+- Without `resolvers`, the system resolver is used. Like the rest of `system`,
+  it is read at startup; a reload that changes it warns that a restart is
+  needed.
+
 ### Graceful Shutdown
 
 ```kdl
@@ -251,6 +279,7 @@ in the configuration file. The variables Zentinel reads are listed in
 | Setting | Default |
 |---------|---------|
 | `worker-threads` | `0` (auto) |
+| `resolvers` | none (system resolver) |
 | `graceful-shutdown-timeout-secs` | `30` |
 | `trace-id-format` | `tinyflake` |
 | `auto-reload` | `false` |

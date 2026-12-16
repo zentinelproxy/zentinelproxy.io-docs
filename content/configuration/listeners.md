@@ -292,6 +292,8 @@ your backends need the original client address, list the load balancer in
 `X-Forwarded-For`, lose any `Forwarded` and `X-Real-IP` header it set, and
 rate limits keyed on `client-ip` count all traffic through the load balancer as
 one client.
+A load balancer that forwards TCP instead of HTTP cannot set these headers;
+use the [PROXY protocol](#proxy-protocol) for it.
 
 Route `policies { request-headers { ... } }` run after these headers are
 written, so a route can still `set` or `remove` any of them.
@@ -299,6 +301,63 @@ written, so a route can still `set` or `remove` any of them.
 Before 26.10_5, Zentinel sent none of these headers and passed whatever the
 client sent through unchanged. Older releases ignore `trusted-proxies`
 (`zentinel lint` reports it as an unknown key).
+
+### PROXY Protocol {#proxy-protocol}
+
+A load balancer that forwards TCP, rather than HTTP, cannot add
+`X-Forwarded-For`: Zentinel would see every connection as coming from the load
+balancer. HAProxy, an AWS Network Load Balancer or an Incus `proxy` device can
+instead send a PROXY protocol header ahead of the client's bytes, naming the
+client's address. From 26.12_17, a listener with `proxy-protocol` reads that
+header before anything else: before the TLS handshake on `https` and `h2`
+listeners, before the first request on `http` and `h2c` ones.
+
+```kdl
+listeners {
+    listener "behind-lb" {
+        address "10.0.0.10:443"
+        protocol "https"
+        proxy-protocol "v2"
+        tls {
+            cert-file "/etc/zentinel/certs/server.crt"
+            key-file "/etc/zentinel/certs/server.key"
+        }
+    }
+}
+```
+
+| Value | Connection without a header | Versions accepted |
+|-------|-----------------------------|-------------------|
+| `off` (default) | Served; nothing is read | - |
+| `v1` | Closed | v1 (text) only |
+| `v2` | Closed | v2 (binary) only |
+| `required` | Closed | v1 or v2, whichever it sends |
+| `optional` | Served, with the TCP peer as its client | v1 or v2, whichever it sends |
+
+The header's source address then stands for the client everywhere the
+connection's peer is used: access logs, `X-Forwarded-For`, the
+[`trusted-proxies`](#trusted-proxies) check, rate limits, geo filters, agents
+and `max-connections-per-client`. The load balancer's own address does not
+belong in `trusted-proxies`; list there only proxies, as the header names them,
+whose `X-Forwarded-*` headers are to be believed.
+
+- A connection is closed, without an answer, when its header is malformed or
+  truncated, is of a version the listener does not accept, or does not arrive
+  within the listener's `header-timeout-secs`. In `optional` mode this applies
+  to bytes that start like a header and are not a valid one.
+- A v1 `UNKNOWN` or a v2 `LOCAL` header (a load balancer's health check) is
+  accepted, and the connection keeps the TCP peer as its client.
+- A connection waiting for its header counts against `max-total-connections`
+  (on `http` and `h2c` listeners) or as a TLS handshake in progress, and
+  against `max-connections-per-client` once the header has named its client.
+- `proxy-protocol` is applied at startup; a reload that changes it warns that
+  a restart is needed.
+
+> **Warning:** Anyone who can connect to a listener with `proxy-protocol` can
+> name any client address in the header. Make the listener reachable only from
+> the load balancers that send it: bind it to an internal address, or firewall
+> it. `optional` is meant for moving a listener behind a load balancer; while
+> it is set, treat client addresses on that listener as unverified.
 
 ## TLS Configuration
 
