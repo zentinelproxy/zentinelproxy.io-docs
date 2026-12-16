@@ -62,6 +62,11 @@ attempts. Targets given as IP addresses are never retried this way. With a
 [health check](#health-check-behavior), addresses the check marks unhealthy are
 skipped first.
 
+Host names are resolved by the system resolver, as the host itself resolves
+them. From 26.12_17, [`system { resolvers }`](/configuration/server/#upstream-resolvers)
+sends these lookups to nameservers you choose instead, for example a VPN's DNS
+server for backends whose names only it serves.
+
 Before 26.10_7 a host-name target was resolved with a blocking lookup on every
 request, and without a health check only its first resolved address was ever
 dialled.
