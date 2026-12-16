@@ -2490,15 +2490,11 @@ agent "waf" {
 
 ### `http`
 
-HTTP endpoint (argument or `url=`). May contain a `tls` block.
+Not a transport: the agent protocol has none over HTTP. From 26.12_17 an agent
+with `http` is a configuration error; use [`unix-socket`](#unix-socket) or
+[`grpc`](#grpc).
 
 **Context:** `agent`
-
-```kdl
-agent "policy" {
-    http "http://127.0.0.1:8888"
-}
-```
 
 ---
 
