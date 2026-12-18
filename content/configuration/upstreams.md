@@ -929,7 +929,19 @@ upstreams {
 | `failure-threshold` | `5` | Failures before opening circuit |
 | `success-threshold` | `2` | Successes to close circuit |
 | `timeout-seconds` | `30` | Time before trying half-open |
-| `half-open-max-requests` | `1` | Requests allowed in half-open |
+| `half-open-max-requests` | `1` | Trial requests in flight at once in half-open |
+
+A WebSocket upgrade the target grants (101) counts as a success, however the
+session ends later: a reset or an idle timeout of the session does not count
+against the target (from 26.12_18). An upgrade the target refuses or fails is
+counted like any other request.
+
+`half-open-max-requests` limits the trials in flight, not the trials in a
+half-open period: a trial gives its slot back once its result is recorded, so
+`success-threshold` may be larger than `half-open-max-requests` (from 26.12_18;
+before, a breaker whose `success-threshold` was more than one above
+`half-open-max-requests` refused requests to a recovered target until the
+half-open period started over).
 
 Circuit breaker states:
 - **Closed**: Normal operation, requests flow through
