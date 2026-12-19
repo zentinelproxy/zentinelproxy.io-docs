@@ -1,7 +1,7 @@
 +++
 title = "Agentic Protocols"
 weight = 12
-updated = 2026-12-05
+updated = 2026-12-19
 +++
 
 Zentinel understands the Model Context Protocol (MCP) and Agent2Agent (A2A)
@@ -35,6 +35,9 @@ routes {
 
 A route with an `mcp` block has its request bodies inspected. Without one, MCP
 traffic is forwarded as ordinary HTTP.
+
+The upstream can be any MCP server. For an HTTP API or a SQL database that has
+none, see [MCP Server](@/configuration/mcp-server.md).
 
 ### Why policy is resolved from the body
 

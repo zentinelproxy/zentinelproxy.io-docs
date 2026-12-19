@@ -29,6 +29,7 @@ Zentinel uses KDL (a human-friendly document language) for configuration. This s
 | [WAF](waf/) | Web Application Firewall configuration |
 | [Namespaces & Services](namespaces/) | Hierarchical organization and runtime isolation |
 | [Agentic Protocols](agentic/) | MCP and A2A method and tool policy |
+| [MCP Server](mcp-server/) | HTTP APIs and SQL databases as MCP tools |
 
 ## Quick Example
 
