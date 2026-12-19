@@ -23,8 +23,8 @@ jobs:
     env:
       # Pinned Zentinel release the snippets are checked against. Bump both
       # together when documenting a newer release.
-      ZENTINEL_RELEASE: "26.12_18"
-      ZENTINEL_SHA256: "e1b4fbacb74eb0d640baf784a9e8d2d8daa9cf0c38ca8cf1f33ca1aaae7c6190"
+      ZENTINEL_RELEASE: "26.12_19"
+      ZENTINEL_SHA256: "f7f1c8900605d4002360d254e6de9fa37d66a8a444bf629950c711778c55824a"
     steps:
       - uses: actions/checkout@v4
 

@@ -720,9 +720,24 @@ available.
 
 #### What it checks
 
-The probe sends `initialize`, which is the one method a server must answer
-without an established session, and requires a JSON-RPC result carrying a
-`protocolVersion`.
+The probe speaks the MCP revision the server does (from 26.12_19):
+
+- **2026-07-28:** it sends `server/discover`, which every server of that
+  revision must answer, and requires a JSON-RPC result.
+- **Earlier revisions:** a server that does not answer that with a result is
+  sent `initialize`, and the result must carry a `protocolVersion`. The probe
+  remembers this and starts with `initialize` from then on, until a check
+  fails.
+
+A server of an earlier revision may therefore log one unknown method,
+`server/discover`, at startup, after a reload and after a failed check. A
+server that accepts connections but never answers can take twice `timeout-secs`
+to fail one check.
+
+Zentinel 26.12_18 and earlier announced `2026-07-28` but sent an `initialize`
+which that revision does not have, so a server that enforces the revision was
+marked unhealthy while it served requests. Use an `http` check with those
+releases.
 
 With `expected-tools` set it then asks `tools/list` and requires every named
 tool to be present. This is the case worth configuring: a server that is
