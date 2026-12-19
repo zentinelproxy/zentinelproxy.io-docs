@@ -90,9 +90,9 @@ upstreams {
     upstream "company-tools" {
         target "127.0.0.1:8090"
         health-check {
-            type "mcp" {
-                path "/mcp"
-                expected-tools "get_item" "customer_orders"
+            type "http" {
+                path "/healthz"
+                expected-status 200
             }
         }
     }
@@ -117,6 +117,12 @@ routes {
 The path is forwarded unchanged, so the route's path and the server's `path`
 (default `/mcp`) must be the same.
 
+Use the `http` health check, as above. The
+[`mcp` health check](@/configuration/upstreams.md#mcp-health-check) of Zentinel
+26.12_18 and earlier takes this server for unhealthy, and the route then answers
+`503`: the check announces MCP revision `2026-07-28` but does not send the
+request as that revision requires, and the server refuses it.
+
 ### Keep the server private
 
 **The server does not authenticate its callers.** Anyone who can reach its port
@@ -139,9 +145,9 @@ and [several servers behind one endpoint](@/configuration/agentic.md#several-ser
 | `name` | `"zentinel-mcp-server"` | The name given to clients |
 | `max-request-bytes` | `1048576` | Largest request body read |
 
-`GET /healthz` answers `200` while the server runs. Neither it nor the MCP health
-check above notices that an API or database behind the server is down: the tools
-stay listed, and calls to them fail.
+`GET /healthz` answers `200` while the server runs. It does not
+notice that an API or database behind the server is down: the tools stay listed,
+and calls to them fail.
 
 ## HTTP sources
 
