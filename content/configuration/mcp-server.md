@@ -117,11 +117,11 @@ routes {
 The path is forwarded unchanged, so the route's path and the server's `path`
 (default `/mcp`) must be the same.
 
-Use the `http` health check, as above. The
-[`mcp` health check](@/configuration/upstreams.md#mcp-health-check) of Zentinel
-26.12_18 and earlier takes this server for unhealthy, and the route then answers
-`503`: the check announces MCP revision `2026-07-28` but does not send the
-request as that revision requires, and the server refuses it.
+From Zentinel 26.12_19 the
+[`mcp` health check](@/configuration/upstreams.md#mcp-health-check) works too,
+and with `expected-tools` it also checks that the server offers the tools you
+name. Earlier releases take this server for unhealthy with that check, and the
+route then answers `503`; use the `http` check with them, as above.
 
 ### Keep the server private
 
