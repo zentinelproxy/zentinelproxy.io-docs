@@ -1,7 +1,7 @@
 +++
 title = "MCP Server"
 weight = 13
-updated = 2026-12-19
+updated = 2026-12-20
 +++
 
 `zentinel-mcp-server` gives models access to systems that do not speak MCP. It
@@ -24,7 +24,25 @@ sees exactly the tools you wrote.
 
 ## Install
 
-Binaries for Linux (x86_64 and aarch64, glibc 2.34 or newer) and macOS (Apple
+From Zentinel 26.12_20 the proxy's own [bundle command](@/deployment/bundle.md)
+downloads the server, verifies its checksum and installs it:
+
+```bash
+sudo zentinel bundle install mcp-server --systemd
+```
+
+It is installed by name only: `zentinel bundle install` without a name installs
+the agents. Its configuration file is `/etc/zentinel-mcp-server/config.kdl`,
+which you write yourself; the command creates the directory and prints how to
+check the file and start the server. `--systemd` adds a unit, which reads the
+secrets your configuration names with `env=` from
+`/etc/zentinel-mcp-server/env`. Make that file readable by root only
+(`chmod 600`).
+
+Keep the server's configuration out of `/etc/zentinel`: a proxy started with a
+directory as its configuration reads every `*.kdl` file below it.
+
+To install it without Zentinel, take a binary. Those for Linux (x86_64 and aarch64, glibc 2.34 or newer) and macOS (Apple
 silicon) are on the
 [releases page](https://github.com/zentinelproxy/zentinel-mcp-server/releases):
 
@@ -35,8 +53,6 @@ curl -fsSLO "$url/$name" -O "$url/$name.sha256"
 shasum -a 256 -c "$name.sha256"
 tar -xzf "$name"
 ```
-
-`zentinel bundle install` does not install it.
 
 ## A complete setup
 

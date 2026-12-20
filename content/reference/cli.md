@@ -1,7 +1,7 @@
 +++
 title = "CLI Reference"
 weight = 1
-updated = 2026-10-19
+updated = 2026-12-20
 +++
 
 Complete command-line interface reference for Zentinel.
@@ -183,8 +183,8 @@ of those directories are writable, and otherwise per user (`~/.local/bin`,
 **`bundle uninstall` options:**
 - `-n, --dry-run` - Preview what would be uninstalled
 
-**`bundle update` options:**
-- `--apply` - Perform the update (without it, `update` only reports available updates)
+`bundle update` compares the versions your Zentinel pins with the latest ones and
+installs nothing. To get newer ones, upgrade Zentinel, then run `bundle install`.
 
 ```bash
 zentinel bundle list
@@ -192,7 +192,7 @@ zentinel bundle install --dry-run
 sudo zentinel bundle install --systemd
 zentinel bundle install waf
 zentinel bundle status --verbose
-zentinel bundle update --apply
+zentinel bundle update
 zentinel bundle uninstall waf
 ```
 
