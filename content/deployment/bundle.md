@@ -1,7 +1,7 @@
 +++
 title = "Bundle Installation"
 weight = 1
-updated = 2026-10-26
+updated = 2026-12-20
 +++
 
 `zentinel bundle` installs the agents Zentinel is released with: it downloads
@@ -160,16 +160,30 @@ zentinel bundle list --verbose
 ```bash
 # Compare the compiled-in lock with the published one, agent by agent
 zentinel bundle update
-
-# Same, and print the install command to apply them
-zentinel bundle update --apply
 ```
 
 `bundle update` reads the current lock from
 [`api.zentinelproxy.io/v1/bundle/`](https://api.zentinelproxy.io/v1/bundle/)
 (falling back to `bundle-versions.lock` on Zentinel's `main` branch) and lists
-every agent whose version differs from the one your binary pins. Applying an
-update is `zentinel bundle install --force`.
+every agent whose version differs from the one your binary pins. It installs
+nothing.
+
+`bundle install` always installs the versions its own Zentinel release pins. To
+get newer ones, upgrade Zentinel to a release that has them, then run
+`sudo zentinel bundle install`, which replaces what is outdated. Up to 26.12_19
+the command suggested `bundle install --force` instead, which only reinstalls
+the versions you have.
+
+### Install the MCP Server
+
+From 26.12_20 the bundle also has
+[zentinel-mcp-server](@/configuration/mcp-server.md), which is not an agent but
+a server behind the proxy. It is installed, upgraded and uninstalled by name
+only:
+
+```bash
+sudo zentinel bundle install mcp-server
+```
 
 ### Uninstall Agents
 
@@ -446,7 +460,7 @@ together.
 ```bash
 zentinel bundle status            # installed vs. pinned, per agent
 zentinel bundle update            # pinned vs. the published lock
-sudo zentinel bundle install --force   # move to the pinned versions
+sudo zentinel bundle install      # move to the pinned versions
 ```
 
 Set `ZENTINEL_BUNDLE_DOWNLOAD_URL` to replace `https://github.com` in the asset
@@ -498,8 +512,11 @@ open the socket (`zentinel`, group `zentinel`, on a system-wide install).
 
 ### Version mismatch
 
+`zentinel bundle status` shows agents that differ from the pinned version as
+outdated. Install replaces them:
+
 ```bash
-sudo zentinel bundle install --force
+sudo zentinel bundle install
 ```
 
 ## Example: Complete Setup
