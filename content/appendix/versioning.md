@@ -1,7 +1,7 @@
 +++
 title = "Versioning"
 weight = 2
-updated = 2026-12-12
+updated = 2026-12-21
 +++
 
 How Zentinel versions work, mapping between release and crate versions, and changelogs.
@@ -68,7 +68,12 @@ This table maps CalVer release versions to the crate version actually **publishe
 
 | Release (CalVer) | Crate Version (SemVer) | Protocol | Release Date | Status |
 |---------|---------------|----------|--------------|--------|
-| **26.12_16** | `0.6.83` | `2` | 2026-12-11 | Current — **Bundle pins agent security fixes:** SPIFFE 0.5.0 authenticates from the certificate the listener verified, never a header; Auth 0.3.2 binds SAML logins to the browser that started them; ZentinelSec 0.11.0 is built on zentinel-modsec 0.19.0 (`@within` as in ModSecurity v3) |
+| **26.12_21** | `0.6.88` | `2` | 2026-12-21 | Current — **The bundle pins AI Gateway 0.4.0**, which refuses bodies it cannot read and model names that only partly match `allowed-models` (**read the upgrade notes**), and WAF, SOAP, Transform, Audit Logger, WebSocket Inspector 0.5.2 and Auth 0.3.3: the agents release what they hold for requests that end early |
+| **26.12_20** | `0.6.87` | `2` | 2026-12-20 | Previous — **`zentinel bundle install mcp-server`** installs zentinel-mcp-server, which serves HTTP APIs and databases as MCP tools; `zentinel bundle update` says to upgrade Zentinel to get newer agents, instead of suggesting a reinstall of the same versions |
+| **26.12_19** | `0.6.86` | `2` | 2026-12-19 | Previous — **The `mcp` health check no longer takes conforming MCP servers out of rotation**: it sends a request that is valid for revision 2026-07-28, and the full handshake to servers of earlier revisions, so their routes no longer answer 503 |
+| **26.12_18** | `0.6.85` | `2` | 2026-12-18 | Previous — **WebSocket sessions no longer open the circuit breaker of a healthy upstream**: a granted upgrade counts as a success, so ordinary reconnects no longer get every request to the upstream refused with 503; a half-open breaker lets the next trial in as soon as one succeeds |
+| **26.12_17** | `0.6.84` | `2` | 2026-12-16 | Previous — **PROXY protocol on listeners** (`proxy-protocol`, v1 and v2): the client behind a TCP load balancer is the connection's client; **upstream hostnames resolved through nameservers of your choice** (`system { resolvers }`); HTTP/2 cookies reach HTTP/1.1 upstreams as one header; a configuration with an agent served over `http`, or a guardrail agent served over `grpc`, no longer loads (**read the upgrade notes**) |
+| **26.12_16** | `0.6.83` | `2` | 2026-12-11 | Previous — **Bundle pins agent security fixes:** SPIFFE 0.5.0 authenticates from the certificate the listener verified, never a header; Auth 0.3.2 binds SAML logins to the browser that started them; ZentinelSec 0.11.0 is built on zentinel-modsec 0.19.0 (`@within` as in ModSecurity v3) |
 | **26.12_15** | `0.6.82` | `2` | 2026-12-10 | Previous — **Agents are told which client certificate a `client-auth` listener verified** (`RequestMetadata::client_cert_chain`), so an identity agent no longer has to trust a client-set header. See the upgrade notes |
 | **26.12_14** | `0.6.81` | `2` | 2026-12-10 | Previous — **The response cache honours `s-maxage`** and reads every `Cache-Control` line; an agent message over the Unix socket limit fails only its own call; a `grpc` agent subscribed to `websocket-frame` is refused at load. See the upgrade notes |
 | **26.12_13** | `0.6.80` | `2` | 2026-12-10 | Previous — **Reloads drop the purges of removed namespaces and services**; a namespace or service a reload adds starts with nothing cached from before. The bundle pins ZentinelSec 0.10.0 (JSON bodies that fail to parse are still inspected). See the upgrade notes |
@@ -132,7 +137,7 @@ This table maps CalVer release versions to the crate version actually **publishe
 
 ```bash
 zentinel --version
-# zentinel 0.6.83 (release 26.12_16, commit 557634b)
+# zentinel 0.6.88 (release 26.12_21, commit 2c613ab)
 ```
 
 The binary prints the crate SemVer, then the CalVer release and the commit.

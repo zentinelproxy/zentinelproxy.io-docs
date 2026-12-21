@@ -1,7 +1,7 @@
 +++
 title = "Changelog"
 weight = 1
-updated = 2026-12-12
+updated = 2026-12-21
 +++
 
 All notable changes to Zentinel are documented here.
@@ -15,6 +15,11 @@ primary, operator-facing version. See [Versioning](../versioning/) for details.
 
 | CalVer | Crate Version | Date | Highlights |
 |--------|---------------|------|------------|
+| [26.12_21](#26-12-21) | 0.6.88 | 2026-12-21 | **The bundle pins AI Gateway 0.4.0**, which refuses bodies it cannot read and model names that only partly match `allowed-models` (**read the upgrade notes**), and WAF, SOAP, Transform, Audit Logger, WebSocket Inspector 0.5.2 and Auth 0.3.3: the agents release what they hold for requests that end early |
+| [26.12_20](#26-12-20) | 0.6.87 | 2026-12-20 | **`zentinel bundle install mcp-server`** installs zentinel-mcp-server, which serves HTTP APIs and databases as MCP tools; `zentinel bundle update` says to upgrade Zentinel to get newer agents, instead of suggesting a reinstall of the same versions |
+| [26.12_19](#26-12-19) | 0.6.86 | 2026-12-19 | **The `mcp` health check no longer takes conforming MCP servers out of rotation**: it sends a request that is valid for revision 2026-07-28, and the full handshake to servers of earlier revisions, so their routes no longer answer 503 |
+| [26.12_18](#26-12-18) | 0.6.85 | 2026-12-18 | **WebSocket sessions no longer open the circuit breaker of a healthy upstream**: a granted upgrade counts as a success, so ordinary reconnects no longer get every request to the upstream refused with 503; a half-open breaker lets the next trial in as soon as one succeeds |
+| [26.12_17](#26-12-17) | 0.6.84 | 2026-12-16 | **PROXY protocol on listeners** (`proxy-protocol`, v1 and v2): the client behind a TCP load balancer is the connection's client; **upstream hostnames resolved through nameservers of your choice** (`system { resolvers }`); HTTP/2 cookies reach HTTP/1.1 upstreams as one header; a configuration with an agent served over `http`, or a guardrail agent served over `grpc`, no longer loads (**read the upgrade notes**) |
 | [26.12_16](#26-12-16) | 0.6.83 | 2026-12-11 | **Bundle pins agent security fixes:** SPIFFE 0.5.0 authenticates from the certificate the listener verified, never a header; Auth 0.3.2 binds SAML logins to the browser that started them; ZentinelSec 0.11.0 is built on zentinel-modsec 0.19.0 (`@within` as in ModSecurity v3) |
 | [26.12_15](#26-12-15) | 0.6.82 | 2026-12-10 | **Agents are told which client certificate a `client-auth` listener verified** (`RequestMetadata::client_cert_chain`), so an identity agent no longer has to trust a client-set header. See the upgrade notes |
 | [26.12_14](#26-12-14) | 0.6.81 | 2026-12-10 | **The response cache honours `s-maxage`** and reads every `Cache-Control` line; an agent message over the Unix socket limit fails only its own call; a `grpc` agent subscribed to `websocket-frame` is refused at load. See the upgrade notes |
@@ -110,6 +115,191 @@ primary, operator-facing version. See [Versioning](../versioning/) for details.
 | [26.01_3](#26-01-3) | 0.2.3 | 2026-01-05 | Bug fixes |
 | [26.01_0](#26-01-0) | 0.2.0 | 2026-01-01 | First CalVer release |
 | [25.12](#25-12) | 0.1.x | 2025-12 | Initial public releases |
+
+---
+
+## 26.12_21
+
+**Date:** 2026-12-21
+**Crate version:** 0.6.88
+
+### Upgrade notes
+- **AI Gateway 0.4.0 can refuse requests that 0.3.1 let through.** This applies
+  once you install the new agent with `zentinel bundle install`.
+  - A route that also carries bodies that are not AI requests (file uploads to
+    `/v1/files`, another JSON API, embeddings sent as token ids) now gets a 400
+    for them. Narrow the route to the AI endpoints. `fail-open` lets such bodies
+    through instead, but it also skips every check for an AI request the agent
+    cannot read, so set it only where that is acceptable.
+  - In `allowed-models`, a listed name still allows longer names (`gpt-4` allows
+    `gpt-4o`), but a request for a shorter one (`gpt` when `gpt-4o` is listed)
+    is refused. List the names your clients send.
+
+### Changed
+- **The bundle pins AI Gateway 0.4.0, which refuses requests it let through
+  before** (#1037). A request body it cannot read as an AI request is answered with a
+  400 unless `fail-open` is set, and a model whose name is only part of a name
+  in `allowed-models` is no longer allowed. It also reads Responses API,
+  embeddings and tool-call bodies, and can redact PII in request bodies
+  (`pii-action redact`).
+- **The bundle pins WAF, SOAP, Transform, Audit Logger and WebSocket Inspector
+  0.5.2 and Auth 0.3.3** (#1037). With AI Gateway 0.4.0, they release what they hold for
+  a request when the proxy reports it complete, so requests that end early no
+  longer add to their memory use. Audit Logger records a duration for every
+  response, also when clients send no or repeated correlation IDs. SOAP refuses
+  new requests once 10,000 wait for their body, instead of letting the waiting
+  ones through unvalidated, and reads elements with very many attributes in
+  linear time. All seven are built with dependencies updated for published
+  security advisories.
+
+---
+
+## 26.12_20
+
+**Date:** 2026-12-20
+**Crate version:** 0.6.87
+
+### Added
+- **`zentinel bundle install mcp-server`** installs
+  [zentinel-mcp-server](https://github.com/zentinelproxy/zentinel-mcp-server)
+  (#443, #1033), which serves HTTP APIs and databases as MCP tools behind a Zentinel
+  route. It is the bundle's first server rather than agent, in a `[servers]`
+  table of the lock file: installed and uninstalled by name only, never written
+  to `agents.kdl`, and started with a configuration file you write, in a
+  directory of its own (`/etc/zentinel-mcp-server`). `--systemd` writes a unit
+  for it.
+
+### Fixed
+- **`zentinel bundle update` says how to get newer agents** (#1034). It suggested
+  `zentinel bundle install --force`, which only reinstalls the versions the
+  running binary was built with. It now says to upgrade Zentinel first, then
+  run `zentinel bundle install`. `--apply`, which never installed anything,
+  says so and is no longer listed in the help.
+
+---
+
+## 26.12_19
+
+**Date:** 2026-12-19
+**Crate version:** 0.6.86
+
+### Fixed
+- **The `mcp` health check no longer marks a conforming MCP server
+  unhealthy** (#1029). The check announced revision 2026-07-28 but sent an
+  `initialize`, which that revision does not have, without the metadata it
+  requires on every request. A server that enforces the revision refused it
+  with 400, was taken out of rotation, and the route answered 503. An earlier
+  server that refuses a revision it does not know failed the same way. The
+  check now sends a conforming `server/discover`, and to a server that does not
+  answer it the handshake of the earlier revisions: `initialize` and, with
+  `expected-tools`, `notifications/initialized`, then `tools/list` on the
+  revision agreed on. An earlier server sees one `server/discover` it does not
+  know at startup and after a failed check.
+- **Dependencies:** `wasmtime` 50.0.5 (RUSTSEC-2026-0691 to -0693) in the WASM
+  agent runtime crate, which is not part of the `zentinel` binary.
+
+---
+
+## 26.12_18
+
+**Date:** 2026-12-18
+**Crate version:** 0.6.85
+
+### Fixed
+- **WebSocket sessions no longer open the circuit breaker of a healthy
+  upstream** (#1024). A WebSocket the upstream accepted (101) that later ended
+  in an upstream error, such as a reset or a read timeout on an idle session,
+  counted as a failure of the target. Ordinary reconnects could therefore open
+  the breaker, and every request to the upstream, WebSocket or not, was refused
+  with 503 for `timeout-seconds` at a time. A granted upgrade now counts as a
+  success, and its session ending does not count. An upstream that refuses or
+  fails the upgrade is still counted as before.
+- **A half-open circuit breaker lets the next trial in as soon as one
+  succeeds** (#1024). `half-open-max-requests` limits the trials running at
+  once, but a trial that succeeded kept its slot. When `success-threshold` was
+  more than one above `half-open-max-requests`, the breaker refused requests to
+  the recovered upstream with 503 until the half-open period started over
+  `timeout-seconds` later. With the defaults (`success-threshold 2`,
+  `half-open-max-requests 1`) the breaker closed as expected.
+
+---
+
+## 26.12_17
+
+**Date:** 2026-12-16
+**Crate version:** 0.6.84
+
+### Upgrade notes
+- **A configuration whose guardrail names an agent served over `grpc` no longer
+  loads.** It used to load, but the proxy cannot send guardrail events over
+  gRPC (the gRPC `AgentResponse` message has no field for the guardrail's
+  answer), so every call to the agent failed, with an error in the log, and
+  followed the guardrail's `failure-mode`: `"closed"` refused every request the
+  guardrail checks with 503 and `"open"` sent it on without the check (a
+  `pii-detection` that only logs checked no streamed response). `zentinel
+  test`, startup and a reload now refuse an enabled `prompt-injection` or
+  `pii-detection` whose agent is served over `grpc`, with a message that names
+  the route, the guardrail and the agent. Serve the agent over a `unix-socket`.
+  A guardrail that is not enabled, and an agent that only an agent filter uses,
+  are not affected.
+- **A configuration with an agent served over `http` no longer loads.** It used
+  to load, but the agent protocol has no HTTP transport, so the proxy never
+  connected to the agent: it logged `Failed to initialize agent` once, at
+  startup or at a reload that added or changed the agent, and every call to the
+  agent then failed and followed the agent filter's `failure-mode` (`"closed"`
+  refused every request of the routes that used it with 503, and `"open"` sent
+  them on without the agent). `zentinel test`, startup and a reload now refuse
+  it, with a message that names the agent, whether or not a filter uses it.
+  Serve the agent over a `unix-socket` or `grpc`.
+
+### Added
+- **Listener setting `proxy-protocol`: the client from a PROXY protocol
+  header.** A listener behind a load balancer that forwards TCP (HAProxy, an
+  AWS NLB, an Incus `proxy` device) can read the HAProxy PROXY protocol header,
+  v1 (text) or v2 (binary), that the balancer sends ahead of the client's
+  bytes: before the TLS handshake on `https` and `h2` listeners, before the
+  first request on `http` and `h2c` ones. Its source address becomes the
+  connection's client in access logs, `X-Forwarded-For`, `trusted-proxies`,
+  rate limits, agents and the per-client connection limit. `v1`, `v2` and
+  `required` (either version) close a connection without a valid header;
+  `optional` serves one without a header as before. A malformed header closes
+  the connection in every mode. A connection waiting for its header counts
+  against `max-total-connections` (on `http` and `h2c` listeners) or as a TLS
+  handshake in progress (on `https` and `h2` ones), and against
+  `max-connections-per-client` once the header has named its client. Off by
+  default.
+- **Upstream hostname targets can be resolved through nameservers of your
+  choice.** `system { resolvers "172.16.0.1" "1.1.1.1" }` sends the DNS lookups
+  of `host:port` targets to those nameservers, over UDP on port 53, instead of
+  the system resolver: for example to reach backends whose names only the DNS
+  of a site-to-site VPN serves, without changing the host's resolver. The
+  lookups of requests and of active health checks both go there; answers are
+  cached, refreshed and failed over between a name's addresses as before, and
+  `/etc/hosts` is still read first. The names that service discovery
+  (`discovery` blocks) resolves, and ACME propagation checks, are not affected. An entry that is not an IP address is a
+  configuration error. Without `resolvers` nothing changes. Like the rest of
+  `system`, it is read at startup.
+
+### Fixed
+- **Cookies sent by an HTTP/2 client reach an HTTP/1.1 upstream as one
+  `Cookie` header** (#1016). Browsers send each cookie as a separate field over
+  HTTP/2, and the proxy passed them on as several `Cookie:` lines, which
+  RFC 9113 §8.2.3 forbids. Backends that read only one of them lost the rest:
+  authentik, for one, dropped its session cookie after every login and sent
+  the user back to the login page. The fields are now joined with `; `, after
+  the route's header policies and filters. An HTTP/2 upstream still receives
+  them as sent.
+- **A guardrail whose agent is served over `grpc` is refused when the
+  configuration is loaded** (#1013). Guardrail events are not carried by
+  gRPC, so every check failed and followed the guardrail's `failure-mode`, and
+  nothing reported it when the configuration loaded. The check covers the
+  guardrails of namespaces and services, and `ai-guardrails.kdl` now serves its
+  guardrail agents over a `unix-socket`.
+- **An agent served over `http` is refused when the configuration is loaded**
+  (#1011). Nothing reported such an agent when the configuration loaded, so
+  it looked attached while every call to it failed. The check covers the
+  agents of namespaces and services, and the schema reference no longer shows
+  an `http` transport.
 
 ---
 
