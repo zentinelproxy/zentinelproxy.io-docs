@@ -106,7 +106,7 @@ zentinel lint -c zentinel.kdl
 
 Both also report **settings that are being ignored**. KDL accepts any name, so a misspelled optional setting is not an error: the proxy runs on the default. For example, `interval-sec 5` where `interval-secs` was meant:
 
-```fragment,kdl
+```kdl,fragment
 health-check {
     interval-sec 5    // typo: ignored, the default interval applies
 }

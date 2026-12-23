@@ -132,16 +132,19 @@ Top-level block for Web Application Firewall configuration.
 
 **Context:** root
 
-{% callout(type="warning", title="Not wired into the runtime") %}
+<div class="callout callout-warning">
+<strong>Not wired into the runtime</strong>
+
 As of 26.10_3 the top-level `waf` block is parsed but the WAF engine is not
 connected to the proxy: configuration validation **rejects** any `mode` other
 than `"off"` (`crates/config/src/validation.rs`), so the examples in this
 section and under [WAF Directives](#waf-directives) do not load as written.
 Inspect traffic with a WAF agent attached to routes through
 [filters](#filter) instead.
-{% end %}
 
-```fragment,kdl
+</div>
+
+```kdl,fragment
 waf {
     engine "coraza"
     mode "prevention"
@@ -500,7 +503,7 @@ Fallback route ID when no other routes match the request.
 
 **Context:** `listener`
 
-```fragment,kdl
+```kdl,fragment
 listener "http" {
     address "0.0.0.0:8080"
     default-route "not-found"  // id of a route defined under routes
@@ -518,7 +521,7 @@ is bound to that scope without it.
 
 **Context:** `listener`
 
-```fragment,kdl
+```kdl,fragment
 listener "internal" {
     address "127.0.0.1:8081"
     protocol "http"
@@ -560,7 +563,7 @@ Path to the TLS certificate file in PEM format.
 **Context:** `tls` (listener)
 **Required for HTTPS**
 
-```fragment,kdl
+```kdl,fragment
 tls {
     cert-file "/etc/zentinel/server.crt"
     key-file "/etc/zentinel/server.key"
@@ -576,7 +579,7 @@ Path to the TLS private key file in PEM format.
 **Context:** `tls` (listener)
 **Required for HTTPS**
 
-```fragment,kdl
+```kdl,fragment
 tls {
     cert-file "/etc/zentinel/server.crt"
     key-file "/etc/zentinel/server.key"
@@ -591,7 +594,7 @@ Path to CA certificate file for verifying client certificates (mTLS).
 
 **Context:** `tls` (listener)
 
-```fragment,kdl
+```kdl,fragment
 tls {
     ca-file "/etc/zentinel/client-ca.pem"
     client-auth #true
@@ -607,7 +610,7 @@ Minimum TLS version to accept. Options: `"TLS1.2"`, `"TLS1.3"`.
 **Context:** `tls` (listener)
 **Default:** `"TLS1.2"`
 
-```fragment,kdl
+```kdl,fragment
 tls {
     min-version "TLS1.2"
 }
@@ -621,7 +624,7 @@ Maximum TLS version to accept.
 
 **Context:** `tls` (listener)
 
-```fragment,kdl
+```kdl,fragment
 tls {
     min-version "TLS1.2"
     max-version "TLS1.3"
@@ -637,7 +640,7 @@ Enables mutual TLS (mTLS) requiring client certificates.
 **Context:** `tls` (listener)
 **Default:** `#false`
 
-```fragment,kdl
+```kdl,fragment
 tls {
     ca-file "/etc/zentinel/client-ca.pem"
     client-auth #true
@@ -657,7 +660,7 @@ fails a handshake. See [Listeners: OCSP Stapling](/configuration/listeners/#ocsp
 **Context:** `tls` (listener)
 **Default:** `#true`
 
-```fragment,kdl
+```kdl,fragment
 tls {
     ocsp-stapling #true
 }
@@ -672,7 +675,7 @@ Enables TLS session tickets for faster subsequent connections.
 **Context:** `tls` (listener)
 **Default:** `#true`
 
-```fragment,kdl
+```kdl,fragment
 tls {
     session-resumption #true
 }
@@ -686,7 +689,7 @@ Restricts allowed TLS cipher suites. Empty uses secure defaults.
 
 **Context:** `tls` (listener)
 
-```fragment,kdl
+```kdl,fragment
 tls {
     cipher-suite "TLS_AES_256_GCM_SHA384"
     cipher-suite "TLS_CHACHA20_POLY1305_SHA256"
@@ -701,7 +704,7 @@ SNI-based certificate selection block within TLS configuration.
 
 **Context:** `tls` (listener)
 
-```fragment,kdl
+```kdl,fragment
 tls {
     cert-file "/etc/certs/default.crt"
     key-file "/etc/certs/default.key"
@@ -759,7 +762,7 @@ Categorizes the route for specialized handling. Options: `"web"`, `"api"`, `"sta
 **Context:** `route`
 **Default:** `"web"`
 
-```fragment,kdl
+```kdl,fragment
 route "files" {
     service-type "static"
     static-files { root "/var/www" }
@@ -779,7 +782,7 @@ Target upstream pool ID for proxied requests.
 
 **Context:** `route`
 
-```fragment,kdl
+```kdl,fragment
 route "api" {
     upstream "backend"
 }
@@ -857,7 +860,7 @@ Enables WebSocket upgrade support.
 **Context:** `route`
 **Default:** `#false`
 
-```fragment,kdl
+```kdl,fragment
 route "ws" {
     websocket #true
 }
@@ -872,7 +875,7 @@ Enables WebSocket frame inspection.
 **Context:** `route`
 **Default:** `#false`
 
-```fragment,kdl
+```kdl,fragment
 route "ws" {
     websocket #true
     websocket-inspection #true
@@ -887,7 +890,7 @@ List of filter IDs to apply to the route in order.
 
 **Context:** `route`
 
-```fragment,kdl
+```kdl,fragment
 route "api" {
     filters "rate-limit" "cors" "logging"
 }
@@ -922,7 +925,7 @@ Matches requests where the path starts with the specified prefix.
 
 **Context:** `matches`
 
-```fragment,kdl
+```kdl,fragment
 matches {
     path-prefix "/api/v1/"
 }
@@ -936,7 +939,7 @@ Matches requests with an exact path.
 
 **Context:** `matches`
 
-```fragment,kdl
+```kdl,fragment
 matches {
     path "/api/v1/status"
 }
@@ -950,7 +953,7 @@ Matches requests with a specific Host header. Supports wildcards.
 
 **Context:** `matches`
 
-```fragment,kdl
+```kdl,fragment
 matches {
     host "api.example.com"
 }
@@ -968,7 +971,7 @@ Matches requests using an HTTP method.
 
 **Context:** `matches`
 
-```fragment,kdl
+```kdl,fragment
 matches {
     method "GET"
 }
@@ -985,7 +988,7 @@ Matches requests containing a specific header with optional value.
 
 **Context:** `matches`
 
-```fragment,kdl
+```kdl,fragment
 matches {
     header "X-API-Version" "v2"
     header "Authorization"
@@ -1000,7 +1003,7 @@ Matches requests containing a specific query parameter with optional value.
 
 **Context:** `matches`
 
-```fragment,kdl
+```kdl,fragment
 matches {
     query-param "format" "json"
     query-param "debug"
@@ -1019,7 +1022,7 @@ Container for route-level policies including timeouts, headers, and rate limitin
 
 **Context:** `route`
 
-```fragment,kdl
+```kdl,fragment
 route "api" {
     policies {
         timeout-secs 30
@@ -1036,7 +1039,7 @@ Request timeout in seconds.
 
 **Context:** `policies`, `health-check`
 
-```fragment,kdl
+```kdl,fragment
 policies {
     timeout-secs 30
 }
@@ -1050,7 +1053,7 @@ Maximum allowed request body size for this route.
 
 **Context:** `policies`
 
-```fragment,kdl
+```kdl,fragment
 policies {
     max-body-size "10MB"
 }
@@ -1071,7 +1074,7 @@ on every path: headers, bodies, responses (from 26.10_8) and WebSocket frames
 (from 26.10_11). On an `agent` block the setting is deprecated and has no
 effect from 26.10_11; `zentinel test` reports it.
 
-```fragment,kdl
+```kdl,fragment
 policies {
     failure-mode "open"
 }
@@ -1085,7 +1088,7 @@ Container for request header manipulation rules.
 
 **Context:** `policies`
 
-```fragment,kdl
+```kdl,fragment
 policies {
     request-headers {
         set { "X-Forwarded-Proto" "https" }
@@ -1103,7 +1106,7 @@ Container for response header manipulation rules.
 
 **Context:** `policies`
 
-```fragment,kdl
+```kdl,fragment
 policies {
     response-headers {
         set { "X-Frame-Options" "DENY" }
@@ -1120,7 +1123,7 @@ Sets a header value, replacing any existing value.
 
 **Context:** `request-headers`, `response-headers`
 
-```fragment,kdl
+```kdl,fragment
 request-headers {
     set { "Host" "backend.internal" }
 }
@@ -1134,7 +1137,7 @@ Adds a header value without removing existing values.
 
 **Context:** `request-headers`, `response-headers`
 
-```fragment,kdl
+```kdl,fragment
 response-headers {
     add { "X-Served-By" "zentinel" }
 }
@@ -1148,7 +1151,7 @@ Removes a header.
 
 **Context:** `request-headers`, `response-headers`
 
-```fragment,kdl
+```kdl,fragment
 request-headers {
     remove "X-Internal-Token"
 }
@@ -1162,7 +1165,7 @@ Configures rate limiting for the route.
 
 **Context:** `policies`
 
-```fragment,kdl
+```kdl,fragment
 policies {
     rate-limit {
         requests-per-second 100
@@ -1180,7 +1183,7 @@ Number of requests allowed per second.
 
 **Context:** `rate-limit`
 
-```fragment,kdl
+```kdl,fragment
 rate-limit {
     requests-per-second 100
 }
@@ -1195,7 +1198,7 @@ Maximum requests allowed to exceed the rate limit temporarily.
 **Context:** `rate-limit`
 **Default:** equal to `requests-per-second`
 
-```fragment,kdl
+```kdl,fragment
 rate-limit {
     requests-per-second 100
     burst 500
@@ -1211,7 +1214,7 @@ Determines how rate limits are applied. Options: `"client-ip"` (or `"client_ip"`
 **Context:** `rate-limit`
 **Default:** `"client-ip"`
 
-```fragment,kdl
+```kdl,fragment
 rate-limit {
     key "header:X-API-Key"
 }
@@ -1267,7 +1270,7 @@ Default cache TTL in seconds when not specified by response headers.
 **Context:** `cache`
 **Default:** `3600`
 
-```fragment,kdl
+```kdl,fragment
 cache {
     default-ttl-secs 7200
 }
@@ -1281,7 +1284,7 @@ Maximum size of a cached response.
 
 **Context:** `cache`
 
-```fragment,kdl
+```kdl,fragment
 cache {
     max-size-bytes 10485760
 }
@@ -1296,7 +1299,7 @@ Whether to cache responses with Cache-Control: private.
 **Context:** `cache`
 **Default:** `#false`
 
-```fragment,kdl
+```kdl,fragment
 cache {
     cache-private #true
 }
@@ -1310,7 +1313,7 @@ Serve stale content while revalidating in background.
 
 **Context:** `cache`
 
-```fragment,kdl
+```kdl,fragment
 cache {
     stale-while-revalidate-secs 60
 }
@@ -1324,7 +1327,7 @@ Serve stale content if upstream returns error.
 
 **Context:** `cache`
 
-```fragment,kdl
+```kdl,fragment
 cache {
     stale-if-error-secs 300
 }
@@ -1338,7 +1341,7 @@ HTTP methods eligible for caching.
 
 **Context:** `cache`
 
-```fragment,kdl
+```kdl,fragment
 cache {
     cacheable-methods "GET" "HEAD"
 }
@@ -1352,7 +1355,7 @@ HTTP status codes eligible for caching.
 
 **Context:** `cache`
 
-```fragment,kdl
+```kdl,fragment
 cache {
     cacheable-status-codes 200 203 204 206 300 301 308 404 410
 }
@@ -1411,7 +1414,7 @@ Filesystem path to the static files directory.
 **Context:** `static-files`
 **Required**
 
-```fragment,kdl
+```kdl,fragment
 static-files {
     root "/var/www/public"
 }
@@ -1426,7 +1429,7 @@ Filename to serve for directory requests.
 **Context:** `static-files`
 **Default:** `"index.html"`
 
-```fragment,kdl
+```kdl,fragment
 static-files {
     index "index.html"
 }
@@ -1441,7 +1444,7 @@ Enable HTML directory listing.
 **Context:** `static-files`
 **Default:** `#false`
 
-```fragment,kdl
+```kdl,fragment
 static-files {
     directory-listing #true
 }
@@ -1455,7 +1458,7 @@ Cache-Control header for static responses.
 
 **Context:** `static-files`
 
-```fragment,kdl
+```kdl,fragment
 static-files {
     cache-control "public, max-age=86400"
 }
@@ -1470,7 +1473,7 @@ Enable automatic compression (gzip, brotli).
 **Context:** `static-files`
 **Default:** `#true`
 
-```fragment,kdl
+```kdl,fragment
 static-files {
     compress #true
 }
@@ -1484,7 +1487,7 @@ File to serve when requested file doesn't exist (SPA support).
 
 **Context:** `static-files`
 
-```fragment,kdl
+```kdl,fragment
 static-files {
     root "/var/www/app"
     fallback "index.html"
@@ -1531,7 +1534,7 @@ Consecutive failures before circuit opens.
 **Context:** `circuit-breaker`
 **Default:** `5`
 
-```fragment,kdl
+```kdl,fragment
 circuit-breaker {
     failure-threshold 10
 }
@@ -1546,7 +1549,7 @@ Consecutive successes to close circuit.
 **Context:** `circuit-breaker`
 **Default:** `2`
 
-```fragment,kdl
+```kdl,fragment
 circuit-breaker {
     success-threshold 3
 }
@@ -1561,7 +1564,7 @@ Time circuit remains open before half-open test.
 **Context:** `circuit-breaker`
 **Default:** `30`
 
-```fragment,kdl
+```kdl,fragment
 circuit-breaker {
     timeout-seconds 60
 }
@@ -1576,7 +1579,7 @@ Requests allowed in half-open state.
 **Context:** `circuit-breaker`
 **Default:** `3`
 
-```fragment,kdl
+```kdl,fragment
 circuit-breaker {
     half-open-max-requests 5
 }
@@ -1599,7 +1602,7 @@ implemented, and any other key is rejected at parse time. Tracked in
 
 **Context:** `route`
 
-```fragment,kdl
+```kdl,fragment
 retry-policy {
     max-attempts 3
 }
@@ -1614,7 +1617,7 @@ Maximum retry attempts including initial try.
 **Context:** `retry-policy`
 **Default:** `3`
 
-```fragment,kdl
+```kdl,fragment
 retry-policy {
     max-attempts 5
 }
@@ -1652,7 +1655,7 @@ Percentage of traffic to mirror (0.0 to 100.0).
 **Context:** `shadow`
 **Default:** `100.0`
 
-```fragment,kdl
+```kdl,fragment
 shadow {
     percentage 50.0
 }
@@ -1666,7 +1669,7 @@ Only mirror requests with this header/value.
 
 **Context:** `shadow`
 
-```fragment,kdl
+```kdl,fragment
 shadow {
     sample-header "X-Canary" "true"
 }
@@ -1681,7 +1684,7 @@ Buffer request body for mirroring, up to `max-body-bytes` (default `1048576`).
 **Context:** `shadow`
 **Default:** `#false`
 
-```fragment,kdl
+```kdl,fragment
 shadow {
     buffer-body #true
     max-body-bytes 1048576
@@ -1701,7 +1704,7 @@ that no parser read the block and it was reported as ignored.
 
 **Context:** `route`
 
-```fragment,kdl
+```kdl,fragment
 error-pages {
     default-format "json"
     template-dir "/etc/zentinel/errors"
@@ -1823,7 +1826,7 @@ an `address` property/child); `weight` is the only other setting.
 
 **Context:** `upstream`, `targets`
 
-```fragment,kdl
+```kdl,fragment
 target "10.0.1.1:8080" weight=1
 ```
 
@@ -1836,7 +1839,7 @@ Relative weight for load balancing.
 **Context:** `target`
 **Default:** `1`
 
-```fragment,kdl
+```kdl,fragment
 target "10.0.1.1:8080" weight=3
 ```
 
@@ -1882,7 +1885,7 @@ Health check protocol. Options: `"http"`, `"tcp"`, `"grpc"`, `"inference"`, `"mc
 **Context:** `health-check`
 **Default:** `"tcp"` (when no `type` is given)
 
-```fragment,kdl
+```kdl,fragment
 health-check {
     type "tcp"
 }
@@ -1897,7 +1900,7 @@ Time between health check probes.
 **Context:** `health-check`
 **Default:** `10`
 
-```fragment,kdl
+```kdl,fragment
 health-check {
     interval-secs 5
 }
@@ -1912,7 +1915,7 @@ Successful checks to mark target healthy.
 **Context:** `health-check`
 **Default:** `2`
 
-```fragment,kdl
+```kdl,fragment
 health-check {
     healthy-threshold 3
 }
@@ -1927,7 +1930,7 @@ Failed checks to mark target unhealthy.
 **Context:** `health-check`
 **Default:** `3`
 
-```fragment,kdl
+```kdl,fragment
 health-check {
     unhealthy-threshold 2
 }
@@ -1942,7 +1945,7 @@ HTTP status indicating healthy (for HTTP checks).
 **Context:** `type "http"` (inside `health-check`)
 **Default:** `200`
 
-```fragment,kdl
+```kdl,fragment
 health-check {
     type "http" {
         path "/health"
@@ -1963,7 +1966,7 @@ Configures connection pooling to upstream targets.
 
 **Context:** `upstream`
 
-```fragment,kdl
+```kdl,fragment
 connection-pool {
     idle-timeout-secs 60
 }
@@ -1991,7 +1994,7 @@ Time before idle connection is closed.
 **Context:** `connection-pool`
 **Default:** `60`
 
-```fragment,kdl
+```kdl,fragment
 connection-pool {
     idle-timeout-secs 120
 }
@@ -2019,7 +2022,7 @@ Container for upstream timeout configuration.
 
 **Context:** `upstream`
 
-```fragment,kdl
+```kdl,fragment
 timeouts {
     connect-secs 10
     request-secs 60
@@ -2037,7 +2040,7 @@ Maximum time to establish connection.
 **Context:** `timeouts`
 **Default:** `10`
 
-```fragment,kdl
+```kdl,fragment
 timeouts {
     connect-secs 5
 }
@@ -2052,7 +2055,7 @@ Maximum time for complete request-response cycle.
 **Context:** `timeouts`
 **Default:** `60`
 
-```fragment,kdl
+```kdl,fragment
 timeouts {
     request-secs 120
 }
@@ -2067,7 +2070,7 @@ Maximum time waiting for response data.
 **Context:** `timeouts`
 **Default:** `30`
 
-```fragment,kdl
+```kdl,fragment
 timeouts {
     read-secs 60
 }
@@ -2082,7 +2085,7 @@ Maximum time writing request data.
 **Context:** `timeouts`
 **Default:** `30`
 
-```fragment,kdl
+```kdl,fragment
 timeouts {
     write-secs 60
 }
@@ -2118,7 +2121,7 @@ Disables TLS certificate verification. **Security risk**.
 **Context:** `tls` (upstream)
 **Default:** `#false`
 
-```fragment,kdl
+```kdl,fragment
 tls {
     insecure-skip-verify #true
 }
@@ -2132,7 +2135,7 @@ Path to client certificate for mTLS to upstream.
 
 **Context:** `tls` (upstream)
 
-```fragment,kdl
+```kdl,fragment
 tls {
     client-cert "/etc/zentinel/client.crt"
     client-key "/etc/zentinel/client.key"
@@ -2147,7 +2150,7 @@ Path to client private key for mTLS.
 
 **Context:** `tls` (upstream)
 
-```fragment,kdl
+```kdl,fragment
 tls {
     client-cert "/etc/zentinel/client.crt"
     client-key "/etc/zentinel/client.key"
@@ -2179,7 +2182,7 @@ Configures HTTP version settings for upstream connections.
 
 **Context:** `upstream`
 
-```fragment,kdl
+```kdl,fragment
 http-version {
     min-version 1
     max-version 2
@@ -2195,7 +2198,7 @@ Minimum HTTP version (1 or 2).
 **Context:** `http-version`
 **Default:** `1`
 
-```fragment,kdl
+```kdl,fragment
 http-version {
     min-version 2
 }
@@ -2210,7 +2213,7 @@ Maximum HTTP version.
 **Context:** `http-version`
 **Default:** `2`
 
-```fragment,kdl
+```kdl,fragment
 http-version {
     max-version 2
 }
@@ -2225,7 +2228,7 @@ HTTP/2 ping interval in seconds (0 to disable). The key has no `-secs` suffix.
 **Context:** `http-version`
 **Default:** `0`
 
-```fragment,kdl
+```kdl,fragment
 http-version {
     h2-ping-interval 30
 }
@@ -2240,7 +2243,7 @@ Maximum HTTP/2 streams per connection.
 **Context:** `http-version`
 **Default:** `100`
 
-```fragment,kdl
+```kdl,fragment
 http-version {
     max-h2-streams 200
 }
@@ -2281,7 +2284,7 @@ Agent type. Common: `"waf"`, `"auth"`, `"rate_limit"`, or custom string.
 **Context:** `agent`
 **Required**
 
-```fragment,kdl
+```kdl,fragment
 agent "auth" {
     type "auth"
 }
@@ -2299,7 +2302,7 @@ Maximum time to wait for agent response.
 On an agent filter it sets the timeout of the filter's `request_headers` call
 and can only shorten the agent's value; the shorter applies (from 26.10_6).
 
-```fragment,kdl
+```kdl,fragment
 agent "auth" {
     timeout-ms 50
 }
@@ -2320,7 +2323,7 @@ Startup waits at most the longest `connect-timeout-ms` plus 5 seconds for
 the agents; one that has not answered by then is not used until it does, and
 its filters follow their `failure-mode`.
 
-```fragment,kdl
+```kdl,fragment
 agent "auth" {
     connect-timeout-ms 2000
 }
@@ -2334,7 +2337,7 @@ Maximum request body to send to agent.
 
 **Context:** `agent`
 
-```fragment,kdl
+```kdl,fragment
 agent "waf" {
     max-request-body-bytes 1048576
 }
@@ -2348,7 +2351,7 @@ Maximum response body to send to agent.
 
 **Context:** `agent`
 
-```fragment,kdl
+```kdl,fragment
 agent "logger" {
     max-response-body-bytes 4096
 }
@@ -2368,7 +2371,7 @@ route's body agents disagree, the most conservative mode applies: `buffer`
 over `hybrid` (largest threshold) over `stream`. See
 [Body Streaming Modes](/configuration/agents/#body-streaming-modes).
 
-```fragment,kdl
+```kdl,fragment
 agent "waf" {
     request-body-mode "buffer"
 }
@@ -2383,7 +2386,7 @@ How to handle response body. Options: `"buffer"`, `"stream"`, `"hybrid"`.
 **Context:** `agent`
 **Default:** `"buffer"`
 
-```fragment,kdl
+```kdl,fragment
 agent "logger" {
     response-body-mode "stream"
 }
@@ -2398,7 +2401,7 @@ Timeout per body chunk when streaming.
 **Context:** `agent`
 **Default:** `5000`
 
-```fragment,kdl
+```kdl,fragment
 agent "waf" {
     chunk-timeout-ms 2000
 }
@@ -2413,7 +2416,7 @@ Maximum concurrent calls to agent.
 **Context:** `agent`
 **Default:** `100`
 
-```fragment,kdl
+```kdl,fragment
 agent "auth" {
     max-concurrent-calls 200
 }
@@ -2429,7 +2432,7 @@ Request lifecycle events the agent receives.
 
 Available: `"request_headers"`, `"request_body"`, `"response_headers"`, `"response_body"`, `"log"`, `"websocket_frame"`
 
-```fragment,kdl
+```kdl,fragment
 agent "logger" {
     events "request_headers" "response_headers"
 }
@@ -2443,7 +2446,7 @@ Agent-specific configuration passed as JSON.
 
 **Context:** `agent`
 
-```fragment,kdl
+```kdl,fragment
 agent "custom" {
     config {
         custom-field "value"
@@ -2629,7 +2632,7 @@ the filter. Applied from 26.10_7; before that both were parsed and not read.
 
 **Context:** `filter` (agent)
 
-```fragment,kdl
+```kdl,fragment
 filter "waf-api" {
     type "agent"
     agent "waf-agent"
@@ -2801,14 +2804,17 @@ filter "geo" {
 ## WAF Directives
 <small class="source-ref">[`crates/config/src/waf.rs`](https://github.com/zentinelproxy/zentinel/blob/main/crates/config/src/waf.rs)</small>
 
-{% callout(type="warning", title="Not wired into the runtime") %}
+<div class="callout callout-warning">
+<strong>Not wired into the runtime</strong>
+
 The top-level `waf` block is parsed but not connected to the proxy as of
 26.10_3. Validation rejects every `mode` except `"off"`, and the mode defaults
 to `"prevention"`, so a `waf` block without `mode "off"` stops the
 configuration from loading. The settings below are listed for reference only;
 the examples are fragments. Use a WAF agent attached to routes through
 [filters](#filter) to inspect traffic.
-{% end %}
+
+</div>
 
 ### `engine`
 
@@ -2817,7 +2823,7 @@ WAF engine. Options: `"modsecurity"`, `"coraza"`, or custom.
 **Context:** `waf`
 **Required**
 
-```fragment,kdl
+```kdl,fragment
 waf {
     engine "coraza"
 }
@@ -2832,7 +2838,7 @@ WAF mode. Options: `"off"`, `"detection"`, `"prevention"`.
 **Context:** `waf`
 **Default:** `"prevention"` — which validation rejects (see below)
 
-```fragment,kdl
+```kdl,fragment
 waf {
     mode "detection"
 }
@@ -2847,7 +2853,7 @@ Enable WAF audit logging.
 **Context:** `waf`
 **Default:** `#true`
 
-```fragment,kdl
+```kdl,fragment
 waf {
     audit-log #true
 }
@@ -2861,7 +2867,7 @@ WAF ruleset configuration.
 
 **Context:** `waf`
 
-```fragment,kdl
+```kdl,fragment
 waf {
     ruleset {
         crs-version "3.3.4"
@@ -2879,7 +2885,7 @@ OWASP Core Rule Set version.
 
 **Context:** `ruleset`
 
-```fragment,kdl
+```kdl,fragment
 ruleset {
     crs-version "3.3.4"
 }
@@ -2894,7 +2900,7 @@ CRS paranoia level (1-4).
 **Context:** `ruleset`
 **Default:** `1`
 
-```fragment,kdl
+```kdl,fragment
 ruleset {
     paranoia-level 2
 }
@@ -2909,7 +2915,7 @@ Anomaly score threshold for blocking.
 **Context:** `ruleset`
 **Default:** `5`
 
-```fragment,kdl
+```kdl,fragment
 ruleset {
     anomaly-threshold 10
 }
@@ -2924,7 +2930,7 @@ wrapper or `exclusion` nodes listed directly).
 
 **Context:** `ruleset`
 
-```fragment,kdl
+```kdl,fragment
 waf {
     ruleset {
         exclusions {
@@ -2945,7 +2951,7 @@ WAF body inspection policy.
 
 **Context:** `waf`
 
-```fragment,kdl
+```kdl,fragment
 waf {
     body-inspection {
         inspect-request-body #true
@@ -2988,7 +2994,7 @@ LLM provider type for token counting and API parsing. Options: `"openai"`, `"ant
 **Context:** `inference`
 **Default:** `"generic"`
 
-```fragment,kdl
+```kdl,fragment
 inference {
     provider "openai"
 }
@@ -3005,7 +3011,7 @@ Token-based rate limiting for inference routes. Settings: `tokens-per-minute`
 
 **Context:** `inference`
 
-```fragment,kdl
+```kdl,fragment
 inference {
     rate-limit {
         tokens-per-minute 100000
@@ -3023,7 +3029,7 @@ Maximum tokens per minute for inference rate limiting.
 
 **Context:** `rate-limit` (inference)
 
-```fragment,kdl
+```kdl,fragment
 rate-limit {
     tokens-per-minute 50000
 }
@@ -3037,7 +3043,7 @@ Maximum requests per minute (in addition to token limits).
 
 **Context:** `rate-limit` (inference)
 
-```fragment,kdl
+```kdl,fragment
 rate-limit {
     tokens-per-minute 50000
     requests-per-minute 500
@@ -3053,7 +3059,7 @@ block per route sets one `limit` for one `period`.
 
 **Context:** `inference`
 
-```fragment,kdl
+```kdl,fragment
 inference {
     provider "openai"
     budget {
@@ -3106,7 +3112,7 @@ tokens, in a `pricing` block.
 
 **Context:** `inference`
 
-```fragment,kdl
+```kdl,fragment
 inference {
     provider "openai"
     cost-attribution {
@@ -3148,7 +3154,7 @@ entries (glob pattern, `upstream=`, optional `provider=`).
 
 **Context:** `inference`
 
-```fragment,kdl
+```kdl,fragment
 inference {
     provider "openai"
     model-routing {
@@ -3167,7 +3173,7 @@ Fallback upstream when no model route matches.
 
 **Context:** `model-routing`
 
-```fragment,kdl
+```kdl,fragment
 model-routing {
     default-upstream "generic-backend"
 }
@@ -3182,7 +3188,7 @@ the route, not of `inference`).
 
 **Context:** `route`
 
-```fragment,kdl
+```kdl,fragment
 fallback {
     max-attempts 2
     triggers {
@@ -3209,7 +3215,7 @@ Maps models between providers for cross-provider failover.
 
 **Context:** `fallback-upstream`
 
-```fragment,kdl
+```kdl,fragment
 fallback-upstream "anthropic" {
     model-mapping {
         "gpt-4" "claude-3-opus-20240229"
@@ -3225,7 +3231,7 @@ Semantic guardrails for prompt injection detection and PII scanning.
 
 **Context:** `inference`
 
-```fragment,kdl
+```kdl,fragment
 inference {
     guardrails {
         prompt-injection {
@@ -3250,7 +3256,7 @@ Prompt injection detection configuration for request-phase inspection.
 
 **Context:** `guardrails`
 
-```fragment,kdl
+```kdl,fragment
 prompt-injection {
     enabled #true
     agent "prompt-guard"
@@ -3271,7 +3277,7 @@ Action when prompt injection is detected. Options: `"block"`, `"log"`, `"warn"`.
 **Context:** `prompt-injection`
 **Default:** `"log"`
 
-```fragment,kdl
+```kdl,fragment
 prompt-injection {
     action "warn"
 }
@@ -3286,7 +3292,7 @@ HTTP status code returned when blocking.
 **Context:** `prompt-injection`
 **Default:** `400`
 
-```fragment,kdl
+```kdl,fragment
 prompt-injection {
     action "block"
     block-status 403
@@ -3301,7 +3307,7 @@ Message returned in response body when blocking.
 
 **Context:** `prompt-injection`
 
-```fragment,kdl
+```kdl,fragment
 prompt-injection {
     block-message "Your request was blocked for security reasons"
 }
@@ -3315,7 +3321,7 @@ PII detection configuration for response-phase inspection.
 
 **Context:** `guardrails`
 
-```fragment,kdl
+```kdl,fragment
 pii-detection {
     enabled #true
     agent "pii-scanner"
@@ -3335,7 +3341,7 @@ Action when PII is detected. Options: `"log"`, `"redact"`, `"block"`.
 **Context:** `pii-detection`
 **Default:** `"log"`
 
-```fragment,kdl
+```kdl,fragment
 pii-detection {
     action "redact"
 }
@@ -3349,7 +3355,7 @@ PII categories to detect. Options: `"ssn"`, `"credit-card"`, `"email"`, `"phone"
 
 **Context:** `pii-detection`
 
-```fragment,kdl
+```kdl,fragment
 pii-detection {
     categories "ssn" "credit-card" "email"
 }
@@ -3496,7 +3502,7 @@ Enable high-cardinality metrics labels.
 **Context:** `metrics`
 **Default:** `#false`
 
-```fragment,kdl
+```kdl,fragment
 metrics {
     high-cardinality #true
 }
@@ -3544,7 +3550,7 @@ Include timestamps in logs.
 **Context:** `logging`
 **Default:** `#true`
 
-```fragment,kdl
+```kdl,fragment
 logging {
     timestamps #true
 }
@@ -3566,7 +3572,7 @@ Access log configuration.
 
 **Context:** `logging`
 
-```fragment,kdl
+```kdl,fragment
 logging {
     access-log {
         enabled #true
@@ -3584,7 +3590,7 @@ Error log configuration. **Enabled by default** — writes to `/var/log/zentinel
 
 **Context:** `logging`
 
-```fragment,kdl
+```kdl,fragment
 logging {
     error-log {
         enabled #true
@@ -3602,7 +3608,7 @@ Audit log configuration.
 
 **Context:** `logging`
 
-```fragment,kdl
+```kdl,fragment
 logging {
     audit-log {
         enabled #true
@@ -3641,7 +3647,7 @@ Tracing sampling rate (0.0 to 1.0).
 **Context:** `tracing`
 **Default:** `0.01`
 
-```fragment,kdl
+```kdl,fragment
 tracing {
     sampling-rate 0.1
 }
@@ -3656,7 +3662,7 @@ Service name for tracing spans.
 **Context:** `tracing`
 **Default:** `"zentinel"`
 
-```fragment,kdl
+```kdl,fragment
 tracing {
     service-name "api-gateway"
 }

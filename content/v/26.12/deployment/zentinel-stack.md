@@ -100,7 +100,7 @@ the proxy ignores them, and `zentinel lint` lists them as ignored settings.
 <!-- fragment: command, restart-policy, restart-delay-ms, max-restarts and env
      are read by zentinel-stack (crates/stack/src/main.rs) and ignored by the
      proxy, so `zentinel lint` reports them as ignored settings. -->
-```fragment,kdl
+```kdl,fragment
 agents {
     agent "auth" type="auth" {
         // Command to spawn the agent
@@ -151,7 +151,7 @@ replaced with that environment variable of the `zentinel-stack` process:
 <!-- fragment: command, restart-policy, restart-delay-ms, max-restarts and env
      are read by zentinel-stack (crates/stack/src/main.rs) and ignored by the
      proxy, so `zentinel lint` reports them as ignored settings. -->
-```fragment,kdl
+```kdl,fragment
 agent "auth" type="auth" {
     command "zentinel-auth-agent" "--socket" "/tmp/auth.sock"
     unix-socket "/tmp/auth.sock"
@@ -254,7 +254,7 @@ zentinel-stack --config zentinel.kdl 2>&1 | jq
 <!-- fragment: command, restart-policy, restart-delay-ms, max-restarts and env
      are read by zentinel-stack (crates/stack/src/main.rs) and ignored by the
      proxy, so `zentinel lint` reports them as ignored settings. -->
-```fragment,kdl
+```kdl,fragment
 // dev.kdl - Simple development config
 system {
     worker-threads 0
@@ -310,7 +310,7 @@ routes {
 <!-- fragment: command, restart-policy, restart-delay-ms, max-restarts and env
      are read by zentinel-stack (crates/stack/src/main.rs) and ignored by the
      proxy, so `zentinel lint` reports them as ignored settings. -->
-```fragment,kdl
+```kdl,fragment
 // local-prod.kdl - Production-like but local
 // Run with: zentinel-stack --config local-prod.kdl --shutdown-timeout 30
 system {

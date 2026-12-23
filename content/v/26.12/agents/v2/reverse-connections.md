@@ -456,16 +456,18 @@ loop {
 
 ## KDL Configuration
 
-{% callout(type="warning") %}
+<div class="callout callout-warning">
+
 **Not yet configurable from KDL.** As of 26.10_3 the reverse-connection
 listener exists in `zentinel-agent-protocol` (the `ReverseConnectionListener`
 API above), but neither the configuration parser nor the proxy reads a
 `reverse-listener` block: a config containing one fails to load with
 "Unknown top-level configuration block". The block below shows the intended
 shape and is not accepted today.
-{% end %}
 
-```fragment,kdl
+</div>
+
+```kdl,fragment
 reverse-listener {
     path "/var/run/zentinel/agents.sock"
     max-connections-per-agent 4

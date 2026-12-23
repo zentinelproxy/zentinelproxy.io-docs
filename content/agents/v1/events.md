@@ -4,9 +4,12 @@ weight = 2
 updated = 2026-10-18
 +++
 
-{% callout(type="warning", title="V1 Protocol Removed") %}
+<div class="callout callout-warning">
+<strong>V1 Protocol Removed</strong>
+
 This page documents the **removed** v1 protocol. For current documentation, see [Events & Hooks (v2)](/agents/v2/protocol/).
-{% end %}
+
+</div>
 
 Agents receive events at key points in the request/response lifecycle. Each event carries relevant data and expects a response with a decision and optional mutations.
 

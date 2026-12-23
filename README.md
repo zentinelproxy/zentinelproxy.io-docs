@@ -34,7 +34,7 @@ loads.
 ```bash
 git clone --recurse-submodules https://github.com/zentinelproxy/zentinelproxy.io-docs
 cd zentinelproxy.io-docs
-mise install        # zola 0.19.2, pinned in mise.toml
+mise install        # zola 0.23.6, pinned in mise.toml
 mise run serve      # http://127.0.0.1:1111
 ```
 
@@ -77,6 +77,22 @@ it stood for that release series, listed in `[extra.versions]` in
 (the setting is per section, not inherited): Cloudflare Pages caps a file at
 25 MiB and the search index grows with every snapshot that is indexed.
 
+**Callouts** are plain HTML around Markdown, with blank lines inside. The types
+are `note`, `info`, `tip`, `success`, `warning`, `danger` and `important`:
+
+```markdown
+<div class="callout callout-warning">
+<strong>Optional title</strong>
+
+Text in *Markdown*.
+
+</div>
+```
+
+Pages are not run through the template engine (`skip_content_templating` in
+`config.toml`), so Helm, Prometheus or Actions `{{ placeholders }}` need no
+escaping, and Zola components do not work in pages.
+
 ### KDL snippets are validated
 
 CI runs every ` ```kdl ` block through the Zentinel release pinned in
@@ -90,7 +106,7 @@ rewrites what the snippet says.
 
 A piece that cannot stand alone (the inside of a block shown out of context,
 an intentionally wrong "before" example, `...` elisions) is fenced as
-` ```fragment,kdl `. It renders like ` ```kdl ` (Zola uses the last fence
+` ```kdl,fragment `. It renders like ` ```kdl ` (Zola uses the first fence
 token as the language) and is skipped by the check.
 
 ```bash
@@ -114,12 +130,13 @@ When documenting a newer release, bump `ZENTINEL_RELEASE` **and**
 | `mise run update-theme` | move the Tanuki submodule to its latest commit |
 | `mise run clean` | remove `public/` |
 
-**Zola version.** `mise.toml` pins zola 0.19.2, but `config.toml` uses zola
-0.22's highlighting block (`[markdown.highlighting]` with `style = "class"` and
-`extra_grammars`), which 0.19 ignores, so code blocks build without
-highlighting. The same mismatch on the website is tracked in
-[zentinelproxy.io#51](https://github.com/zentinelproxy/zentinelproxy.io/issues/51);
-until it is resolved, build with the mise-pinned version.
+**Zola version.** `mise.toml` pins zola 0.23.6. The templates and the Tanuki
+theme need Zola 0.23 (Tera 2); older releases cannot read them. Cloudflare
+Pages does not read `mise.toml`: its build command, set in the Cloudflare
+dashboard, names the Zola version too, so change both together.
+
+**Code colours.** `zentinel-syntax.json` groups the grammar scopes, and
+`static/css/zentinel-docs.css` gives each group its colour.
 
 **Design tokens are vendored, not edited.** These files are copied from
 [zentinelproxy/design](https://github.com/zentinelproxy/design) by its

@@ -281,9 +281,12 @@ limits {
 | `max-header-count` | `100` | Number of request headers. Values of 1,048,576 or more disable the check |
 | `max-body-size` | `10485760` (10 MiB) | Request body bytes, counted as the body streams through |
 
-{% callout(type="warning", title="Key names and status codes") %}
+<div class="callout callout-warning">
+<strong>Key names and status codes</strong>
+
 Use the key names shown above. The spellings `max-header-size-bytes` and `max-body-size-bytes` are not read and leave the defaults in place; from 26.10_5 `zentinel test` and `zentinel lint` report them. From 26.10_5 a body over the limit gets `413 Payload Too Large` (before: `500`); a request over a header limit still gets `500` rather than `431`.
-{% end %}
+
+</div>
 
 **When to change them:**
 

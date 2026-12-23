@@ -8,11 +8,11 @@ Convention for fenced code blocks
                       produce no "is being ignored" lint warning (unknown keys,
                       keys in the wrong block, settings run together on a line).
 
-    ```fragment,kdl   a piece that cannot stand alone: the contents of a block
+    ```kdl,fragment   a piece that cannot stand alone: the contents of a block
                       shown out of context, an intentionally wrong "before"
-                      example, `...` elisions. Skipped. Zola takes the *last*
+                      example, `...` elisions. Skipped. Zola takes the *first*
                       fence token as the language, so this still highlights and
-                      renders exactly like ```kdl (``kdl,fragment`` would not).
+                      renders exactly like ```kdl (``fragment,kdl`` would not).
 
 A ```kdl snippet does not have to repeat the boilerplate every config needs.
 Before validating, the checker adds only what is missing, never rewriting what

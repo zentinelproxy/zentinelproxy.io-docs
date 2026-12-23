@@ -743,7 +743,7 @@ selection until it satisfies it again, subject to `healthy-threshold` and
 Written on one line, `expected-tools` is swallowed as an argument to `path` and
 the check silently degrades to liveness only:
 
-```fragment,kdl
+```kdl,fragment
 // Wrong — expected-tools is read as an argument to path
 type "mcp" { path "/mcp" expected-tools "search_docs" }
 
@@ -1270,11 +1270,13 @@ Two metrics are exported per discovery-backed upstream:
 | `zentinel_upstream_discovery_refreshes_total` | counter | Refreshes that changed the target set |
 | `zentinel_upstream_discovery_targets` | gauge | Targets currently resolved |
 
-{% callout(type="note") %}
+<div class="callout callout-note">
+
 Settings are validated against the discovery type you name. Putting a `hostname`
 inside a `discovery "consul"` block is a configuration error rather than a
 silently ignored key.
-{% end %}
+
+</div>
 
 ### DNS Discovery
 

@@ -1111,11 +1111,13 @@ Two metrics are exported per discovery-backed upstream:
 | `zentinel_upstream_discovery_refreshes_total` | counter | Refreshes that changed the target set |
 | `zentinel_upstream_discovery_targets` | gauge | Targets currently resolved |
 
-{% callout(type="note") %}
+<div class="callout callout-note">
+
 Settings are validated against the discovery type you name. Putting a `hostname`
 inside a `discovery "consul"` block is a configuration error rather than a
 silently ignored key.
-{% end %}
+
+</div>
 
 ### DNS Discovery
 

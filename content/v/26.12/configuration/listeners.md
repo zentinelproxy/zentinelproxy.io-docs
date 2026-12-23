@@ -377,7 +377,7 @@ upstreams {
 
 **Production recommendation:**
 
-```fragment,kdl
+```kdl,fragment
 tls {
     min-version "1.2"
     max-version "1.3"
@@ -524,7 +524,7 @@ openssl s_client -connect example.com:443 -servername example.com -status </dev/
 
 ### Custom Cipher Suites
 
-```fragment,kdl
+```kdl,fragment
 tls {
     cipher-suite "TLS_AES_256_GCM_SHA384"
     cipher-suite "TLS_CHACHA20_POLY1305_SHA256"
@@ -644,7 +644,7 @@ configuration whenever one is added or removed. An `sni-certs` block instead
 points at a folder, and every certificate/key pair found there is registered
 with the hostnames from its own CN and SANs.
 
-```fragment,kdl
+```kdl,fragment
 tls {
     cert-file "/etc/zentinel/certs/default.crt"
     key-file "/etc/zentinel/certs/default.key"
@@ -765,7 +765,7 @@ configuration is written.
 
 Two ways out:
 
-```fragment,kdl
+```kdl,fragment
 tls {
     // Accept overlaps: the first certificate in sorted path order wins.
     // Deterministic across machines and reloads, unlike directory order.
@@ -883,7 +883,7 @@ A `sni` block must specify exactly one cert source. The parser rejects both stat
 
 When an SNI block has an `acme` block but no explicit `hostnames`, the routing hostnames are derived from `acme.domains`. This avoids having to repeat the same domain list in two places:
 
-```fragment,kdl
+```kdl,fragment
 sni {
     // No hostnames — taken from acme.domains below.
     acme {
@@ -1078,7 +1078,7 @@ listener "https" {
 
 #### Cloudflare DNS Provider
 
-```fragment,kdl
+```kdl,fragment
 dns-provider {
     type "cloudflare"
     credentials-file "/etc/zentinel/secrets/cloudflare-token.txt"
@@ -1099,7 +1099,7 @@ Zone IDs are resolved and cached automatically from the domain name.
 
 #### Hetzner DNS Provider
 
-```fragment,kdl
+```kdl,fragment
 dns-provider {
     type "hetzner"
     credentials-file "/etc/zentinel/secrets/hetzner.json"
@@ -1117,7 +1117,7 @@ Credential file format:
 
 For custom DNS integrations, use the webhook provider:
 
-```fragment,kdl
+```kdl,fragment
 dns-provider {
     type "webhook"
     url "https://dns-api.internal/v1"
@@ -1174,7 +1174,7 @@ Security: Credential files should have mode `0600` or `0400`.
 
 By default, Zentinel uses Let's Encrypt. To use a different ACME-compatible CA (ZeroSSL, BuyPass, Step-ca), set `server-url` to the CA's directory URL. Some CAs also require External Account Binding (EAB) credentials.
 
-```fragment,kdl
+```kdl,fragment
 tls {
     acme {
         email "admin@example.com"
@@ -1203,7 +1203,7 @@ When `server-url` is set, the `staging` option is ignored.
 
 Zentinel allows configuring the key algorithm for ACME certificates:
 
-```fragment,kdl
+```kdl,fragment
 tls {
     acme {
         email "admin@example.com"
@@ -1224,7 +1224,7 @@ Invalid values produce a config parse error.
 
 Use Let's Encrypt's staging environment for testing to avoid rate limits:
 
-```fragment,kdl
+```kdl,fragment
 tls {
     acme {
         email "admin@example.com"
@@ -1316,7 +1316,7 @@ When both ACME and manual certificates are configured, manual certificates are u
 
 Request a single certificate covering multiple domains:
 
-```fragment,kdl
+```kdl,fragment
 tls {
     acme {
         email "admin@example.com"
@@ -1456,7 +1456,7 @@ cat server.crt intermediate.crt > fullchain.crt
 
 Then reference the full chain:
 
-```fragment,kdl
+```kdl,fragment
 tls {
     cert-file "/etc/zentinel/certs/fullchain.crt"
     key-file "/etc/zentinel/certs/server.key"

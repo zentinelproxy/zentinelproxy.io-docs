@@ -6,7 +6,9 @@ updated = 2026-10-20
 
 Configure distributed rate limiting across multiple Zentinel instances using Redis or Memcached backends. This example shows how to implement consistent rate limiting in multi-instance deployments.
 
-{% callout(type="warning", title="Build with the distributed feature") %}
+<div class="callout callout-warning">
+<strong>Build with the distributed feature</strong>
+
 The Redis and memcached backends are used from 26.10_6, and only in a binary
 built with the `distributed-rate-limit` feature. The official release binaries
 and images are built without it: they enforce these filters **per instance**
@@ -19,7 +21,8 @@ cargo build --release -p zentinel-proxy --features distributed-rate-limit
 Before 26.10_6 the backends were not used in any build, so every limit on this
 page was enforced per instance. See
 [Filters: Distributed Rate Limiting](/configuration/filters/#distributed-rate-limiting).
-{% end %}
+
+</div>
 
 ## Use Case
 

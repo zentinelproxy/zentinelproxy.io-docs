@@ -114,11 +114,13 @@ sudo mv zentinel /usr/local/bin/
 
 Archives before 26.10_4 stored the binaries without the executable bit ([#519](https://github.com/zentinelproxy/zentinel/issues/519)); the `chmod` is harmless on newer ones. It also contains `zentinel-gateway`, the Kubernetes Gateway API controller, and `zentinel-echo-agent`, a minimal agent that adds `X-Echo-*` headers, useful for trying agents out. Neither is needed to run the proxy.
 
-{% callout(type="note") %}
+<div class="callout callout-note">
+
 Releases before the project was renamed ship archives named `sentinel-*` rather
 than `zentinel-*`. The command above resolves the current release, so this only
 matters if you pin an old version by hand.
-{% end %}
+
+</div>
 
 ## Build from Source
 

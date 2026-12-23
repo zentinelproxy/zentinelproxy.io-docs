@@ -279,7 +279,7 @@ routes {
 
 From 26.10_5, Zentinel sets `X-Forwarded-Proto` to `https` for requests that arrived on a TLS listener and to `http` otherwise. If TLS ends at a load balancer that forwards plain HTTP to Zentinel, list the load balancer in the listener's [`trusted-proxies`](/configuration/listeners/#trusted-proxies) so its `X-Forwarded-Proto: https` is kept instead of replaced:
 
-```fragment,kdl
+```kdl,fragment
 listener "public" {
     address "0.0.0.0:8080"
     protocol "http"

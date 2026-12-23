@@ -355,7 +355,7 @@ limits {
 
 Instead of request-based limits, inference routes can use token-based limits:
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's inference { } block
 rate-limit {
     tokens-per-minute 100000  // Total tokens (input + output)
@@ -368,7 +368,7 @@ rate-limit {
 Track cumulative token usage, per client address by default or per tenant
 with `key "header:<name>"` (the header's value is hashed before it is used):
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's inference { } block
 budget {
     limit 10000000       // 10M tokens
@@ -385,7 +385,7 @@ budget {
 
 Track costs per model for billing:
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's inference { } block
 cost-attribution {
     enabled #true
@@ -405,7 +405,7 @@ clients never hold a provider key. Each key maps to a tenant, the provider
 credential the proxy sends on the client's behalf, and what the tenant may
 do:
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's inference { } block
 keys {
     key "team-search" hash="sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" {
@@ -445,7 +445,7 @@ refused at load, since a key holds one provider credential.
 
 Route requests to different backends based on model name:
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's inference { } block
 model-routing {
     model "gpt-4*" upstream="openai"

@@ -66,7 +66,7 @@ agent "remote-agent" type="waf" {
 With TLS:
 
 <!-- fragment,kdl: zentinel lint (26.10_3) wrongly reports ca-cert/client-cert/client-key/tls-insecure directly under grpc/http as ignored; parse_agent_tls in crates/config/src/kdl/mod.rs reads exactly this form. -->
-```fragment,kdl
+```kdl,fragment
 agent "secure-agent" type="auth" {
     grpc "https://auth-service:50051" {
         ca-cert "/etc/zentinel/ca.crt"
@@ -94,7 +94,7 @@ agent "http-agent" type="custom" {
 #### HTTPS with TLS
 
 <!-- fragment,kdl: zentinel lint (26.10_3) wrongly reports ca-cert/client-cert/client-key/tls-insecure directly under grpc/http as ignored; parse_agent_tls in crates/config/src/kdl/mod.rs reads exactly this form. -->
-```fragment,kdl
+```kdl,fragment
 agent "secure-http-agent" type="auth" {
     http "https://auth-service:8443/agent" {
         ca-cert "/etc/zentinel/certs/ca.crt"
@@ -107,7 +107,7 @@ agent "secure-http-agent" type="auth" {
 #### HTTPS with mTLS
 
 <!-- fragment,kdl: zentinel lint (26.10_3) wrongly reports ca-cert/client-cert/client-key/tls-insecure directly under grpc/http as ignored; parse_agent_tls in crates/config/src/kdl/mod.rs reads exactly this form. -->
-```fragment,kdl
+```kdl,fragment
 agent "mtls-agent" type="waf" {
     http "https://waf-service:8443/agent" {
         ca-cert "/etc/zentinel/certs/ca.crt"
@@ -305,7 +305,8 @@ response headers and bodies, WebSocket frames, and dispatch failures): the
 filter's `failure-mode`, else the route's `policies { failure-mode }`, else
 `closed`. See [Your First Agent](/getting-started/first-agent/#6-stop-the-agent).
 
-{% callout(type="warning") %}
+<div class="callout callout-warning">
+
 **`failure-mode` on an `agent` block is deprecated and has no effect** from
 26.10_11. Up to 26.10_10 it still decided WebSocket frames (and, up to
 26.10_7, bodies and responses too); WebSocket frames now follow the filter
@@ -314,7 +315,8 @@ wherever it is set, naming the filters and routes where the value belongs. The
 key still parses and will be removed in a later release. **If you relied on an
 agent's `failure-mode "open"` for WebSocket frames, set `failure-mode "open"`
 on its filter.**
-{% end %}
+
+</div>
 
 ### Circuit Breaker
 
@@ -794,7 +796,7 @@ Secure gRPC connections to agents with TLS and mutual TLS (mTLS).
 Verify the agent's identity using TLS:
 
 <!-- fragment,kdl: zentinel lint (26.10_3) wrongly reports ca-cert/client-cert/client-key/tls-insecure directly under grpc/http as ignored; parse_agent_tls in crates/config/src/kdl/mod.rs reads exactly this form. -->
-```fragment,kdl
+```kdl,fragment
 agent "secure-agent" type="auth" {
     grpc "https://auth-service.internal:50051" {
         ca-cert "/etc/zentinel/certs/ca.crt"
@@ -814,7 +816,7 @@ This configuration:
 For bidirectional authentication where both Zentinel and the agent verify each other:
 
 <!-- fragment,kdl: zentinel lint (26.10_3) wrongly reports ca-cert/client-cert/client-key/tls-insecure directly under grpc/http as ignored; parse_agent_tls in crates/config/src/kdl/mod.rs reads exactly this form. -->
-```fragment,kdl
+```kdl,fragment
 agent "secure-waf" type="waf" {
     grpc "https://waf-service.internal:50051" {
         ca-cert "/etc/zentinel/certs/ca.crt"
@@ -851,7 +853,7 @@ This works well for agents using certificates from public CAs (Let's Encrypt, Di
 **Warning:** Only use this for local development. Never use in production.
 
 <!-- fragment,kdl: zentinel lint (26.10_3) wrongly reports ca-cert/client-cert/client-key/tls-insecure directly under grpc/http as ignored; parse_agent_tls in crates/config/src/kdl/mod.rs reads exactly this form. -->
-```fragment,kdl
+```kdl,fragment
 agent "dev-agent" type="custom" {
     grpc "https://localhost:50051" {
         tls-insecure
@@ -901,7 +903,7 @@ chown zentinel:zentinel /etc/zentinel/certs/*
 ### Complete Secure Agent Example
 
 <!-- fragment,kdl: zentinel lint (26.10_3) wrongly reports ca-cert/client-cert/client-key/tls-insecure directly under grpc/http as ignored; parse_agent_tls in crates/config/src/kdl/mod.rs reads exactly this form. -->
-```fragment,kdl
+```kdl,fragment
 agents {
     // WAF with mTLS - highest security
     agent "modsecurity" type="waf" {

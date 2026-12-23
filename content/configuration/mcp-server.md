@@ -59,7 +59,7 @@ tar -xzf "$name"
 The server has a configuration file of its own. This one serves two tools, one
 from each kind of source:
 
-```fragment,kdl
+```kdl,fragment
 // zentinel-mcp-server.kdl
 server {
     listen "127.0.0.1:8090"
@@ -184,7 +184,7 @@ A tool is one request.
 | `path` | Under `base-url`, with a `{name}` slot for each path argument |
 | `argument "name"` | `type` is `string`, `integer`, `number` or `boolean`; `in` is `path`, `query` or `body`; `required` and `description` are optional |
 
-```fragment,kdl
+```kdl,fragment
 tool "reserve_item" source="inventory-api" {
     description "Reserve stock of one item for an order."
     method "POST"
@@ -219,7 +219,7 @@ A tool is one `SELECT`, `WITH` or `VALUES` statement.
 Write parameters as `:name`. They must match the declared arguments exactly, and
 take no `in`. Values are bound, never put into the query's text.
 
-```fragment,kdl
+```kdl,fragment
 tool "orders_since" source="orders" {
     description "A customer's orders, newest first, all or those since a day."
     query """
@@ -273,7 +273,7 @@ A connection URL comes only from the environment or a file. So does the value of
 contains `token`, `key`, `secret`, `password` or `auth`; written in the
 configuration, it is refused.
 
-```fragment,kdl
+```kdl,fragment
 header "Accept" value="application/json"
 header "Authorization" env="INVENTORY_TOKEN" prefix="Bearer "
 header "X-Api-Key" file="/run/secrets/inventory-key"

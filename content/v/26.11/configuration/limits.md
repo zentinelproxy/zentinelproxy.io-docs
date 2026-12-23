@@ -8,7 +8,9 @@ The `limits` block bounds the size of requests, the number of requests the
 proxy works on at once, and the number of client connections it holds. A
 single file and a directory configuration read it the same way.
 
-{% callout(type="warning", title="Six keys, no -bytes suffix") %}
+<div class="callout callout-warning">
+<strong>Six keys, no -bytes suffix</strong>
+
 A `limits` block reads exactly these keys: `max-header-size`,
 `max-header-count`, `max-body-size`, `max-connections-per-client`,
 `max-total-connections` and `max-in-flight-requests`. The `-bytes` spellings
@@ -19,7 +21,8 @@ read. From 26.10_5, `zentinel test` and `zentinel lint` report them as "is
 being ignored", with "Did you mean 'max-body-size'?" for the `-bytes` names.
 Before 26.10_5 nothing reported them, so a limit written with `-bytes` silently
 ran at the default.
-{% end %}
+
+</div>
 
 ## Basic Configuration
 

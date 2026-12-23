@@ -93,7 +93,7 @@ Routes can match on multiple criteria. All conditions must match (AND logic).
 
 Matches the exact path string:
 
-```fragment,kdl
+```kdl,fragment
 matches {
     path "/api/health"
 }
@@ -109,7 +109,7 @@ matches {
 
 Matches paths starting with the prefix:
 
-```fragment,kdl
+```kdl,fragment
 matches {
     path-prefix "/api/"
 }
@@ -126,7 +126,7 @@ matches {
 
 Matches paths against a regular expression:
 
-```fragment,kdl
+```kdl,fragment
 matches {
     path-regex "/users/[0-9]+/profile"
 }
@@ -153,7 +153,7 @@ Match based on the `Host` header:
 
 #### Exact Host
 
-```fragment,kdl
+```kdl,fragment
 matches {
     host "api.example.com"
 }
@@ -163,7 +163,7 @@ matches {
 
 Matches subdomains:
 
-```fragment,kdl
+```kdl,fragment
 matches {
     host "*.example.com"
 }
@@ -187,7 +187,7 @@ the path.
 
 Match specific HTTP methods:
 
-```fragment,kdl
+```kdl,fragment
 matches {
     method "GET"
 }
@@ -210,7 +210,7 @@ only; on those releases give each method its own route.
 
 Match if header exists (any value):
 
-```fragment,kdl
+```kdl,fragment
 matches {
     header "Authorization"
 }
@@ -220,7 +220,7 @@ matches {
 
 Match if header has specific value:
 
-```fragment,kdl
+```kdl,fragment
 matches {
     header "X-Api-Version" value="2"
 }
@@ -236,7 +236,7 @@ matches {
 
 #### Parameter Presence
 
-```fragment,kdl
+```kdl,fragment
 matches {
     query-param "debug"
 }
@@ -251,7 +251,7 @@ matches {
 
 #### Parameter Value
 
-```fragment,kdl
+```kdl,fragment
 matches {
     query-param "version" value="2"
 }
@@ -549,7 +549,7 @@ route "health-regex" {
 
 Simple regexes match faster:
 
-```fragment,kdl
+```kdl,fragment
 // Fast
 matches { path-regex "/users/[0-9]+" }
 

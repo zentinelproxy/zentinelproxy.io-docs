@@ -6,14 +6,21 @@ theme = "tanuki"
 compile_sass = true
 build_search_index = true
 generate_feeds = false
+# Pages are full of Helm, Prometheus and Actions {{placeholders}}; none uses
+# template code.
+skip_content_templating = ["**/*.md"]
 
 [markdown]
 smart_punctuation = true
 
 [markdown.highlighting]
+# The theme file only groups the scopes; the colours are in
+# static/css/zentinel-docs.css.
 style = "class"
-light_theme = "catppuccin-latte"
-dark_theme = "catppuccin-mocha"
+theme = "zentinel"
+extra_themes = ["zentinel-syntax.json"]
+# The label above a code block reads data-lang on <pre>.
+data_attr_position = "both"
 extra_grammars = [
   "syntaxes/kdl.tmLanguage.json",
   "syntaxes/nginx.tmLanguage.json",

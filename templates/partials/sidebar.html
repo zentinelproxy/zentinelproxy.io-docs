@@ -50,7 +50,7 @@
             {#- The version archive is reached through the version picker; keep its
                 plain link but do not list ten "Introduction" snapshots under it. -#}
             {% set has_children = (subsection.pages or subsection.subsections) and subsection.path != "/v/" %}
-            {% set is_current = here is starting_with(subsection.path) %}
+            {% set is_current = here is starting_with(pat=subsection.path) %}
             <div class="toc__section toc__item toc__group{% if is_current %} toc__group--current{% endif %}">
                 <div class="toc__group-header">
                     <a href="{{ subsection.permalink | safe }}" class="toc__section-title {% if here == subsection.path %}active{% endif %}">{{ subsection.title }}</a>
@@ -77,7 +77,7 @@
                         <a href="{{ nested.permalink | safe }}" class="toc__link {% if here == nested.path %}active{% endif %}">
                             {{ nested.title }}
                         </a>
-                        {% if nested.pages and here is starting_with(nested.path) %}
+                        {% if nested.pages and here is starting_with(pat=nested.path) %}
                         <ul class="toc__list toc__list--nested">
                             {% for pg in nested.pages %}
                             <li class="toc__item">

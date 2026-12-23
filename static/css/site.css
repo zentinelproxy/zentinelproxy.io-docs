@@ -52,7 +52,7 @@
   }
 }
 
-/* Callout shortcode (templates/shortcodes/callout.html). The theme has no
+/* Callouts (<div class="callout callout-TYPE"> in the pages). The theme has no
    styles for it, so callouts rendered as plain paragraphs. */
 .callout {
   margin: 1.5rem 0;

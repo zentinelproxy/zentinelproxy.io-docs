@@ -391,7 +391,7 @@ hr { border-color: var(--z-border); }
    (#1e1e2e), and switches light pre to #fff; all replaced here.
    ------------------------------------------------------------------------- */
 pre,
-[data-theme="light"] pre {
+[data-theme="light"] pre:not(.giallo.z-code) {
   background: var(--z-code-bg);
   border: 1px solid var(--z-border);
   border-radius: var(--z-radius-md);
@@ -404,14 +404,86 @@ pre code {
   line-height: var(--z-leading-code);
 }
 
-pre[data-lang]::before,
-[data-theme="light"] pre[data-lang]::before {
+pre[data-lang]:not([data-lang="plain"])::before,
+[data-theme="light"] pre[data-lang]:not([data-lang="plain"])::before {
   font-family: var(--z-font-mono);
   letter-spacing: var(--z-tracking-caps);
   color: var(--z-muted);
   background: var(--z-surface-raised);
   border-bottom: 1px solid var(--z-border);
 }
+
+/* Zola names these languages after their grammar; show the usual name. */
+pre[data-lang="shellscript"]:not([data-lang="plain"])::before { content: "bash"; }
+pre[data-lang="docker"]:not([data-lang="plain"])::before { content: "dockerfile"; }
+pre[data-lang="proto"]:not([data-lang="plain"])::before { content: "protobuf"; }
+
+/* Syntax colours. zentinel-syntax.json groups the grammar scopes and gives each
+   group a placeholder colour; Zola numbers the groups in the order of those
+   colours (.z-1, .z-2, ...). Same mapping as sass/_syntax.scss on
+   zentinelproxy.io; the --syn-* names are local to this file. These rules must
+   load after giallo.css, which Zola generates with the placeholders. */
+:root,
+[data-theme="dark"] {
+  --syn-comment: var(--z-neutral-400);
+  --syn-keyword: var(--z-plum-300);
+  --syn-string: var(--z-green-300);
+  --syn-constant: var(--z-orange-300);
+  --syn-entity: var(--z-blue-300);
+  --syn-tag: var(--z-orange-200);
+  --syn-variable: var(--z-neutral-100);
+  --syn-invalid: var(--z-red-400);
+  --syn-hl: var(--z-neutral-850);
+}
+
+[data-theme="light"] {
+  --syn-comment: var(--z-neutral-600);
+  --syn-keyword: var(--z-plum-700);
+  --syn-string: var(--z-green-700);
+  --syn-constant: var(--z-orange-700);
+  --syn-entity: var(--z-blue-700);
+  --syn-tag: var(--z-orange-800);
+  --syn-variable: var(--z-neutral-900);
+  --syn-invalid: var(--z-red-700);
+  --syn-hl: var(--z-neutral-200);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --syn-comment: var(--z-neutral-600);
+    --syn-keyword: var(--z-plum-700);
+    --syn-string: var(--z-green-700);
+    --syn-constant: var(--z-orange-700);
+    --syn-entity: var(--z-blue-700);
+    --syn-tag: var(--z-orange-800);
+    --syn-variable: var(--z-neutral-900);
+    --syn-invalid: var(--z-red-700);
+    --syn-hl: var(--z-neutral-200);
+  }
+}
+
+.z-code {
+  color: var(--z-code-fg);
+  background-color: var(--z-code-bg);
+}
+
+.z-hl { background-color: var(--syn-hl); }
+.giallo-ln { color: var(--syn-comment); }
+
+.z-1 { color: var(--syn-comment); font-style: italic; }
+.z-2 { color: var(--syn-keyword); }
+.z-3 { color: var(--syn-string); }
+.z-4 { color: var(--syn-constant); }
+.z-5 { color: var(--syn-entity); }
+.z-6 { color: var(--syn-tag); }
+.z-7 { color: var(--syn-variable); }
+.z-8 { color: var(--syn-invalid); }
+
+.z-b { font-weight: var(--z-weight-bold); }
+.z-i { font-style: italic; }
+.z-u { text-decoration: underline; }
+.z-s { text-decoration: line-through; }
+.z-us { text-decoration: underline line-through; }
 
 /* Copy buttons: code.js creates .copy-button, zentinel-docs.js adds the
    shared .z-copy (and mirrors code.js's .copied to data-copied, announced
@@ -467,7 +539,8 @@ tr:hover td { background: var(--z-surface); }
 }
 
 /* -------------------------------------------------------------------------
-   9. Callouts (templates/shortcodes/callout.html; base rules in site.css).
+   9. Callouts (<div class="callout callout-TYPE"> in the pages; base rules in
+   site.css).
    ------------------------------------------------------------------------- */
 .callout {
   background: var(--z-surface);

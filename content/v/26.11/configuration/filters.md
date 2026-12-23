@@ -195,7 +195,9 @@ When the backend cannot be reached, the check falls back to a local bucket with
 `*-fallback-local #true` (the default), or lets the request through with
 `#false`.
 
-{% callout(type="warning", title="Release binaries limit per instance") %}
+<div class="callout callout-warning">
+<strong>Release binaries limit per instance</strong>
+
 The official release binaries and container images are built **without** the
 distributed rate-limit features. With them, `backend "redis"` and
 `backend "memcached"` are enforced per instance, like `backend "local"`, and
@@ -209,7 +211,8 @@ cargo build --release -p zentinel-proxy --features distributed-rate-limit
 `distributed-rate-limit` enables both backends;
 `distributed-rate-limit-redis` and `distributed-rate-limit-memcached` enable
 one each. See [Building from Source](/development/building/).
-{% end %}
+
+</div>
 
 **Before 26.10_6** the Redis and memcached backends were never used, in any
 build: every limiter was built in memory, so a "shared" limit was enforced
