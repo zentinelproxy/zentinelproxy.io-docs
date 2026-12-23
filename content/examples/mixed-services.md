@@ -415,7 +415,7 @@ zentinel-agent-ratelimit \
 From 26.10_6 each route can carry its own pages for chosen statuses, in the
 format that suits its clients:
 
-```fragment,kdl
+```kdl,fragment
 route "web-app" {
     matches {
         path-prefix "/"

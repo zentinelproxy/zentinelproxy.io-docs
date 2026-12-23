@@ -378,11 +378,13 @@ Read right to left in request order: the edge missed and forwarded, the shield
 had it. Give each node a distinct `status-header-name` or the members are
 indistinguishable — see [Tiered Caching](#tiered-caching-origin-shield).
 
-{% callout(type="note") %}
+<div class="callout callout-note">
+
 Older releases replaced the field instead of adding to it, so a Zentinel placed
 in front of another cache erased what that cache had reported. If you see only
 one member in a tiered deployment, check your version.
-{% end %}
+
+</div>
 
 ### Status Values
 
@@ -495,11 +497,13 @@ routes {
 
 ### Name each tier
 
-{% callout(type="warning") %}
+<div class="callout callout-warning">
+
 Set `status-header-name` on every node. Two nodes both defaulting to `zentinel`
 produce `Cache-Status: zentinel; hit, zentinel; fwd=miss` — preserved, but with
 no way to tell which tier did what.
-{% end %}
+
+</div>
 
 With distinct names a single response tells you where it came from:
 

@@ -150,7 +150,7 @@ access tokens (RFC 9068) signed by the issuer's keys and issued for
 `resource`. The proxy validates tokens itself; it is not an authorization
 server and does not introspect tokens.
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's mcp { } block
 authorization {
     resource "https://gw.example.com/mcp"
@@ -185,7 +185,7 @@ Tokens are never logged. Refusals are counted in
 Because the client's token is not passed on, an upstream MCP server that needs
 a credential of its own gets one from the proxy:
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's mcp { } block, or an upstreams entry
 credentials { bearer-env "TOOLS_TOKEN" }        // or bearer-file "/path"
 

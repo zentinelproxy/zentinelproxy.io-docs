@@ -4,9 +4,12 @@ weight = 6
 updated = 2026-10-18
 +++
 
-{% callout(type="warning", title="V1 Protocol Removed") %}
+<div class="callout callout-warning">
+<strong>V1 Protocol Removed</strong>
+
 V1 was **removed** in Zentinel release 26.02_18 (February 2026). All agents must use v2. This guide is preserved for teams completing their migration.
-{% end %}
+
+</div>
 
 This guide helps you migrate from Agent Protocol v1 to v2. The v2 protocol offers significant improvements in performance, reliability, and observability while maintaining conceptual compatibility.
 

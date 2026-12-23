@@ -6,14 +6,17 @@ updated = 2026-10-20
 
 Namespaces and services provide hierarchical organization for Zentinel configuration, enabling multi-tenant deployments with runtime isolation.
 
-{% callout(type="info", title="Served end to end from 26.10_7") %}
+<div class="callout callout-info">
+<strong>Served end to end from 26.10_7</strong>
+
 Before 26.10_7 namespaces were only partly wired: a namespace's routes were
 served only on a top-level listener with `namespace "<id>"`, a route that used
 a namespace-local upstream got `500 "Upstream pool not found"`, service routes
 were never served, and the `listeners`/`listener` blocks inside namespaces and
 services were never bound. From 26.10_7 all of this works as described on this
 page.
-{% end %}
+
+</div>
 
 ## Overview
 
@@ -325,7 +328,7 @@ namespace "api" {
 
 Inside a `namespace` block:
 
-```fragment,kdl
+```kdl,fragment
 exports {
     upstreams "upstream-1" "upstream-2"
     agents "auth-agent"

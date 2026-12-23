@@ -6,9 +6,12 @@ description = "Run Zentinel as a Kubernetes Gateway API implementation with the 
 
 `zentinel-gateway` is a Kubernetes controller that implements the [Gateway API](https://gateway-api.sigs.k8s.io/). It watches Gateway API resources (and `Ingress` objects of class `zentinel`), translates them into a Zentinel configuration, and hands that configuration to a Zentinel proxy running next to it.
 
-{% callout(type="warning", title="Early-stage implementation") %}
+<div class="callout callout-warning">
+<strong>Early-stage implementation</strong>
+
 The controller covers the core HTTP routing path and is still working towards full Gateway API conformance. The latest published conformance report fails 2 of 33 core `GATEWAY-HTTP` tests, and several resources are accepted without being programmed into the data plane. Read [Limitations](#limitations) before using it in production. For full control over the proxy configuration, deploy Zentinel with the [Helm chart or plain manifests](../kubernetes/) instead.
-{% end %}
+
+</div>
 
 ## How it works
 
@@ -71,9 +74,12 @@ Gateway API v1.5 serves `TLSRoute` and `ReferenceGrant` as `v1`. The controller 
 
 The Helm chart for the controller lives in the main repository at `deploy/helm/zentinel-gateway`. It is not published to a chart repository, and the separate `zentinel-helm` repository only contains the proxy chart.
 
-{% callout(type="warning", title="Set the image tags") %}
+<div class="callout callout-warning">
+<strong>Set the image tags</strong>
+
 The chart's default image tag is its `appVersion` (`0.6.1`), and no image is published under that tag. Images are tagged with the CalVer release, for example `26.10_3`. Always set `image.tag` and `proxy.image.tag`.
-{% end %}
+
+</div>
 
 ```bash
 git clone --depth 1 https://github.com/zentinelproxy/zentinel.git
@@ -93,9 +99,12 @@ The chart creates:
 
 Both containers run as non-root (UID 65534) with a read-only root filesystem and all capabilities dropped.
 
-{% callout(type="info", title="RBAC gaps") %}
+<div class="callout callout-info">
+<strong>RBAC gaps</strong>
+
 The chart's ClusterRole does not grant access to `tcproutes` or to `discovery.k8s.io/endpointslices`. If you use `TCPRoute`, or route to headless Services (which the controller resolves through EndpointSlices), add `get`, `list`, and `watch` on those resources, plus `patch` on `tcproutes/status`.
-{% end %}
+
+</div>
 
 ### First route
 

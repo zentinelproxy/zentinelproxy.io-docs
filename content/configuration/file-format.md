@@ -42,13 +42,13 @@ my-config {
 ### Values and Properties
 
 **Values** are positional arguments:
-```fragment,kdl
+```kdl,fragment
 node-name "api"           // "api" is a value
 multi-value "10.0.0.1" "10.0.0.2"  // Multiple values
 ```
 
 **Properties** are named with `=`:
-```fragment,kdl
+```kdl,fragment
 target "10.0.0.1:8080" weight=5
 agent "waf" type="waf" { /* ... */ }
 ```

@@ -43,7 +43,7 @@ jobs:
           echo "ZENTINEL_BIN=$RUNNER_TEMP/zentinel/zentinel" >> "$GITHUB_ENV"
 
       # Every ```kdl block must load, validate and lint without an
-      # "is being ignored" warning; ```fragment,kdl blocks are skipped.
+      # "is being ignored" warning; ```kdl,fragment blocks are skipped.
       # See scripts/check_kdl.py for the convention.
       - name: Validate KDL snippets
         run: python3 scripts/check_kdl.py

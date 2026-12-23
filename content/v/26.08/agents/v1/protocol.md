@@ -4,9 +4,12 @@ weight = 5
 updated = 2026-02-26
 +++
 
-{% callout(type="warning", title="V1 Protocol Removed") %}
+<div class="callout callout-warning">
+<strong>V1 Protocol Removed</strong>
+
 This page documents the **removed** v1 protocol. For the current protocol specification, see [Protocol v2](../../v2/protocol/).
-{% end %}
+
+</div>
 
 This document defines the Zentinel Agent Protocol v1—the wire format for communication between Zentinel and external agents.
 

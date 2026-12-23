@@ -183,7 +183,7 @@ curl -H "Accept: image/avif,image/webp,image/*" \
 
 If you don't need AVIF support:
 
-```fragment,kdl
+```kdl,fragment
 // inside agent "image-opt" { } — passed to the agent as-is
 config {
     formats "webp"
@@ -197,7 +197,7 @@ config {
 
 Lower the size limits to avoid spending CPU on hero images:
 
-```fragment,kdl
+```kdl,fragment
 // inside agent "image-opt" { } — passed to the agent as-is
 config {
     max_input_size_bytes 5242880
@@ -209,7 +209,7 @@ config {
 
 Skip images that are already optimized or served from a CDN:
 
-```fragment,kdl
+```kdl,fragment
 // inside agent "image-opt" { } — passed to the agent as-is
 config {
     passthrough_patterns "\\.gif$" "\\.svg$" "/cdn/" "/thumbnails/"

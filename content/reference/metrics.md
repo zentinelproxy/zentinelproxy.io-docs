@@ -6,14 +6,16 @@ updated = 2026-12-08
 
 Prometheus metrics exposed by Zentinel for monitoring and alerting.
 
-{% callout(type="note") %}
+<div class="callout callout-note">
+
 Before 26.12_10, eleven registered metrics were never recorded: the agent
 latency and timeout metrics, the body size histograms, the TLS handshake
 histogram, and the system metrics. They were listed in `/metrics` but empty or
 at zero. They are recorded from 26.12_10. The connection pool metrics
 (`zentinel_connection_pool_size`, `_idle`, `_acquired_total`) were removed in
 26.12_10: Pingora keeps the upstream pools and does not expose their size.
-{% end %}
+
+</div>
 
 ## Metrics Endpoint
 

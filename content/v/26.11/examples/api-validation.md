@@ -555,7 +555,7 @@ curl -X POST http://localhost:8080/api/register \
 
 Enable response validation in the route's `api-schema` block:
 
-```fragment,kdl
+```kdl,fragment
 // inside a route
 api-schema {
     schema-file "/etc/zentinel/schemas/api.yaml"
@@ -567,7 +567,7 @@ api-schema {
 
 ### Strict Mode
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's api-schema { } block
 strict-mode #true  // Reject extra fields
 ```

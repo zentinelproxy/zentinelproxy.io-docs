@@ -529,7 +529,7 @@ no effect. Leave it out (or set `#false`).
 
 ### Strict Mode
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's api-schema { } block
 strict-mode #true  // Reject extra fields
 ```

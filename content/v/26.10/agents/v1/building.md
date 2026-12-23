@@ -4,9 +4,12 @@ weight = 3
 updated = 2026-10-18
 +++
 
-{% callout(type="warning", title="V1 Protocol Removed") %}
+<div class="callout callout-warning">
+<strong>V1 Protocol Removed</strong>
+
 This page documents the **removed** v1 protocol. For current documentation, see [Building Agents (v2)](/agents/v2/api/).
-{% end %}
+
+</div>
 
 This guide covers two approaches to building Zentinel agents:
 

@@ -111,11 +111,13 @@ tar xzf "zentinel-${VERSION}-${PLATFORM}.tar.gz"
 sudo mv zentinel /usr/local/bin/
 ```
 
-{% callout(type="note") %}
+<div class="callout callout-note">
+
 Releases before the project was renamed ship archives named `sentinel-*` rather
 than `zentinel-*`. The command above resolves the current release, so this only
 matters if you pin an old version by hand.
-{% end %}
+
+</div>
 
 ## Build from Source
 

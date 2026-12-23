@@ -6,7 +6,9 @@ updated = 2026-10-18
 
 The `waf` block configures Zentinel's Web Application Firewall (WAF) settings. WAF protection is implemented via external agents, but this block provides global WAF configuration including engine selection, rule sets, and body inspection policies.
 
-{% callout(type="warning", title="The top-level waf block is not wired into the proxy (26.10_3)") %}
+<div class="callout callout-warning">
+<strong>The top-level waf block is not wired into the proxy (26.10_3)</strong>
+
 The proxy runs no WAF engine from the `waf` block: no request is inspected or
 blocked because of it. To keep that from passing silently, configuration validation
 **rejects a `waf` block whose `mode` is anything other than `"off"`** — and
@@ -24,11 +26,12 @@ The one part the proxy does use is [`body-inspection`](#body-inspection): it
 decides whether request bodies are buffered (and optionally decompressed) for
 the agents on a route. It only takes effect inside a `waf` block, so write it
 with `mode "off"`.
-{% end %}
+
+</div>
 
 ## Basic Configuration
 
-```fragment,kdl
+```kdl,fragment
 waf {
     engine "coraza"
     mode "prevention"
@@ -50,7 +53,7 @@ waf {
 
 Zentinel supports multiple WAF engines via external agents:
 
-```fragment,kdl
+```kdl,fragment
 waf {
     engine "coraza"  // Default, recommended
 }
@@ -66,7 +69,7 @@ waf {
 
 For custom WAF implementations:
 
-```fragment,kdl
+```kdl,fragment
 waf {
     engine "my-custom-waf"
 }
@@ -78,7 +81,7 @@ The engine name is passed to your WAF agent, which can use it to select the appr
 
 Control how the WAF handles detected threats:
 
-```fragment,kdl
+```kdl,fragment
 waf {
     mode "prevention"  // Block malicious requests
 }
@@ -94,7 +97,7 @@ waf {
 
 Use detection mode when first deploying WAF to assess impact:
 
-```fragment,kdl
+```kdl,fragment
 waf {
     mode "detection"
     audit-log #true  // Log all detections
@@ -107,7 +110,7 @@ Review audit logs to tune rules before switching to prevention mode.
 
 Enable detailed logging of WAF decisions:
 
-```fragment,kdl
+```kdl,fragment
 waf {
     audit-log #true
 }
@@ -125,7 +128,7 @@ Logs are written in JSON format to the configured log output.
 
 ### Basic Ruleset
 
-```fragment,kdl
+```kdl,fragment
 waf {
     ruleset {
         custom-rules-dir "/etc/zentinel/waf/crs"
@@ -138,7 +141,7 @@ waf {
 
 The ZentinelSec engine loads and evaluates the stock OWASP Core Rule Set v4. Configure the Core Rule Set version and custom rules directory:
 
-```fragment,kdl
+```kdl,fragment
 waf {
     ruleset {
         crs-version "4.0"
@@ -152,7 +155,7 @@ waf {
 
 The paranoia level controls rule sensitivity:
 
-```fragment,kdl
+```kdl,fragment
 waf {
     ruleset {
         paranoia-level 2
@@ -173,7 +176,7 @@ waf {
 
 Exclude specific rules to reduce false positives:
 
-```fragment,kdl
+```kdl,fragment
 waf {
     ruleset {
         custom-rules-dir "/etc/zentinel/waf/crs"
@@ -254,7 +257,7 @@ This protects against zip bomb attacks by limiting the decompression ratio.
 
 ## Complete Example
 
-```fragment,kdl
+```kdl,fragment
 waf {
     engine "coraza"
     mode "prevention"

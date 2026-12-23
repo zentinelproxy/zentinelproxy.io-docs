@@ -64,7 +64,7 @@ Routes support multiple match conditions. All conditions must match for the rout
 
 ### Path Matching
 
-```fragment,kdl
+```kdl,fragment
 matches {
     // Prefix match - matches /api/, /api/users, /api/v1/items
     path-prefix "/api/"
@@ -81,7 +81,7 @@ matches {
 
 Route based on the `Host` header:
 
-```fragment,kdl
+```kdl,fragment
 matches {
     host "api.example.com"
     path-prefix "/"
@@ -92,7 +92,7 @@ matches {
 
 Restrict to specific HTTP methods:
 
-```fragment,kdl
+```kdl,fragment
 matches {
     path-prefix "/api/"
     method "GET"
@@ -102,17 +102,19 @@ matches {
 To accept several methods, list them on one line: `method "GET" "POST"`
 matches either.
 
-{% callout(type="note") %}
+<div class="callout callout-note">
+
 Before 26.10_5 the configuration parser kept only the **first** method, so
 `method "GET" "POST"` matched `GET` only. On those releases, give each method
 its own route, or leave the condition out.
-{% end %}
+
+</div>
 
 ### Header Matching
 
 Match on request headers:
 
-```fragment,kdl
+```kdl,fragment
 matches {
     path-prefix "/api/"
     header "Authorization"              // Header must exist
@@ -124,7 +126,7 @@ matches {
 
 Match on query parameters:
 
-```fragment,kdl
+```kdl,fragment
 matches {
     path-prefix "/search"
     query-param "q"                     // Parameter must exist

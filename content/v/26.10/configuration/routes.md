@@ -60,7 +60,7 @@ Every `matches` example below goes inside a `route` block.
 
 #### Path Matching
 
-```fragment,kdl
+```kdl,fragment
 matches {
     // Exact path match
     path "/api/v1/users"
@@ -81,7 +81,7 @@ matches {
 
 #### Host Matching
 
-```fragment,kdl
+```kdl,fragment
 matches {
     host "api.example.com"
 }
@@ -91,7 +91,7 @@ Match by the `Host` header. Useful for virtual hosting.
 
 #### Method Matching
 
-```fragment,kdl
+```kdl,fragment
 matches {
     method "GET"
 }
@@ -106,7 +106,7 @@ method.
 
 #### Header Matching
 
-```fragment,kdl
+```kdl,fragment
 matches {
     // Match if header exists
     header "X-Api-Key"
@@ -118,7 +118,7 @@ matches {
 
 #### Query Parameter Matching
 
-```fragment,kdl
+```kdl,fragment
 matches {
     // Match if parameter exists
     query-param "debug"
@@ -797,7 +797,7 @@ route "api" {
 
 Idempotent methods — `GET`, `HEAD`, `PUT`, `DELETE`, `OPTIONS`, `TRACE` — are safe to replay by definition. Anything else is not retried unless you set `retry-non-idempotent`, because replaying it can duplicate a side effect the origin already performed and the proxy cannot tell whether it did.
 
-```fragment,kdl
+```kdl,fragment
 retry-policy {
     max-attempts 3
     retryable-status-codes 503
@@ -969,7 +969,7 @@ route "api-debug-shadow" {
 
 By default, shadow requests **do not** include request bodies to avoid buffering overhead. For POST/PUT/PATCH requests that need body inspection in the shadow:
 
-```fragment,kdl
+```kdl,fragment
 shadow {
     upstream "canary"
     buffer-body #true        // Enable body buffering
@@ -1080,7 +1080,7 @@ For a complete traffic mirroring example with Docker Compose and test scripts, s
 From 26.10_6 a route can replace the response for chosen error statuses with
 its own page, in an `error-pages` block:
 
-```fragment,kdl
+```kdl,fragment
 routes {
     route "shop" {
         matches {

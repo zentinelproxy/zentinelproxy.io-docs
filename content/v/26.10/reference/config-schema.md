@@ -8,7 +8,7 @@ Quick reference for all Zentinel configuration options.
 
 ## Top-Level Blocks
 
-```fragment,kdl
+```kdl,fragment
 schema-version "1.0"
 system { }          // required
 listeners { }       // required
@@ -190,7 +190,7 @@ Every route setting in one place. This is a reference listing, not a loadable
 route: a route serves from `upstream`, `static-files` **or** a
 `builtin-handler`, never several at once.
 
-```fragment,kdl
+```kdl,fragment
 system {
     worker-threads 0
 }

@@ -6,7 +6,7 @@
 {%- set archive_prefix = get_url(path="v/") %}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     {%- for sitemap_entry in entries %}
-    {%- if sitemap_entry.permalink is not starting_with(archive_prefix) %}
+    {%- if sitemap_entry.permalink is not starting_with(pat=archive_prefix) %}
     <url>
         <loc>{{ sitemap_entry.permalink | escape_xml | safe }}</loc>
         {%- if sitemap_entry.updated %}

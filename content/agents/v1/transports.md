@@ -4,9 +4,12 @@ weight = 4
 updated = 2026-10-18
 +++
 
-{% callout(type="warning", title="V1 Protocol Removed") %}
+<div class="callout callout-warning">
+<strong>V1 Protocol Removed</strong>
+
 This page documents the **removed** v1 protocol. For current transport documentation, see [Transports (v2)](../../v2/transports/).
-{% end %}
+
+</div>
 
 Zentinel agents communicate with the proxy over two transport mechanisms: Unix domain sockets (UDS) and gRPC. Both transports use the same logical protocol—only the wire encoding differs.
 
@@ -470,7 +473,7 @@ For production gRPC agents, use TLS:
      children of `grpc` (parse_agent_tls in crates/config/src/kdl/mod.rs), but
      26.10_3's `zentinel lint` only expects them under a nested `tls` block and
      warns about this (correct) form. -->
-```fragment,kdl
+```kdl,fragment
 agent "secure-agent" type="custom" {
     // TLS settings are children of the grpc transport
     grpc "https://agent.internal:50051" {

@@ -367,7 +367,7 @@ The filter accepts exactly `"open"` or `"closed"`. Any other value, such as `"fa
 
 To run the agent on a Unix socket instead of gRPC, start it with `--socket` and use `unix-socket` in the agent block:
 
-```fragment,kdl
+```kdl,fragment
 agent "echo" type="custom" {
     unix-socket "/tmp/zentinel-echo.sock"
     events "request_headers"

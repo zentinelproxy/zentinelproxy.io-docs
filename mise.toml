@@ -2,7 +2,7 @@
 # Built with Zola and Tanuki theme
 
 [tools]
-zola = "0.19.2"
+zola = "0.23.6"
 
 # Zentinel for local serving (optional)
 # Install: curl -fsSL https://get.zentinelproxy.io | sh

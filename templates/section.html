@@ -10,15 +10,15 @@
 {#- After the theme's scripts (deferred, so it runs after code.js and theme.js). -#}
 {% block scripts %}{{ super() }}<script src="{{ get_url(path='js/zentinel-docs.js') | safe }}" defer></script>{% endblock %}
 
-{% set mode = config.extra.mode | default(value="site") %}
-
 {% block sidebar %}
+{% set mode = config.extra.mode | default(value="site") %}
 {% if mode == "docs" %}
 {% include "partials/sidebar.html" %}
 {% endif %}
 {% endblock %}
 
 {% block content %}
+{% set mode = config.extra.mode | default(value="site") %}
 {% if mode == "site" or mode == "blog" %}
 {# raskell.io style articles listing #}
 <header>

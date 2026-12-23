@@ -6,14 +6,17 @@ updated = 2026-10-20
 
 Organize resources using namespaces for multi-tenant or microservice architectures. This example shows hierarchical configuration with namespace-scoped resources, service definitions, and cross-namespace exports.
 
-{% callout(type="info", title="From 26.10_7") %}
+<div class="callout callout-info">
+<strong>From 26.10_7</strong>
+
 This example is served as written from 26.10_7. Before, its namespace and
 service routes were never matched (none of the namespaces has a listener
 bound to it), and routes using a namespace's own upstream got `500`. It is the
 same configuration as
 [`config/examples/namespaces.kdl`](https://github.com/zentinelproxy/zentinel/blob/main/config/examples/namespaces.kdl)
 in the Zentinel repository.
-{% end %}
+
+</div>
 
 ## Use Case
 
@@ -575,7 +578,7 @@ A qualified reference such as `platform:platform-auth` is used as written.
 
 Reference exported resources using `namespace:resource` syntax:
 
-```fragment,kdl
+```kdl,fragment
 // In a storefront route
 filters "platform:platform-auth"  // Use auth from platform namespace
 ```
@@ -584,7 +587,7 @@ filters "platform:platform-auth"  // Use auth from platform namespace
 
 Namespaces explicitly declare which resources other namespaces can use:
 
-```fragment,kdl
+```kdl,fragment
 // inside namespace "platform" { }
 exports {
     upstreams "user-service"
@@ -707,7 +710,7 @@ namespace "premium-tenant" {
 
 Circuit breakers belong to upstreams, not routes:
 
-```fragment,kdl
+```kdl,fragment
 // inside namespace "..." { }
 service "critical-api" {
     upstreams {

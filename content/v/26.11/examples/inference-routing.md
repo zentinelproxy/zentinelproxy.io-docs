@@ -369,7 +369,7 @@ limits {
 
 Instead of request-based limits, inference routes can use token-based limits:
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's inference { } block
 rate-limit {
     tokens-per-minute 100000  // Total tokens (input + output)
@@ -381,7 +381,7 @@ rate-limit {
 
 Track cumulative token usage per organization or user:
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's inference { } block
 budget {
     limit 10000000       // 10M tokens
@@ -394,7 +394,7 @@ budget {
 
 Track costs per model for billing:
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's inference { } block
 cost-attribution {
     enabled #true
@@ -411,7 +411,7 @@ cost-attribution {
 
 Route requests to different backends based on model name:
 
-```fragment,kdl
+```kdl,fragment
 // inside a route's inference { } block
 model-routing {
     model "gpt-4*" upstream="openai"
