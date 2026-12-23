@@ -1,8 +1,8 @@
 <p align="center">
   <a href="https://zentinelproxy.io">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/lockup/zentinel-lockup-dark.svg">
-      <img alt="Zentinel" src="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/lockup/zentinel-lockup-light.svg" height="52">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/readme/zentinelproxy.io-docs-dark.webp">
+      <img alt="Zentinel documentation: Everything you need to run Zentinel." src="https://raw.githubusercontent.com/zentinelproxy/design/main/marks/readme/zentinelproxy.io-docs-light.webp">
     </picture>
   </a>
 </p>
@@ -28,6 +28,10 @@ served at the root of docs.zentinelproxy.io, so pages live at
 `/getting-started/...`, not `/docs/...`. Every ` ```kdl ` snippet is checked in
 CI against a pinned Zentinel release, so a configuration copied from the docs
 loads.
+
+<p align="center">
+  <a href="https://docs.zentinelproxy.io"><img alt="The documentation: sections on the left, the introduction in the middle." src=".github/assets/docs.webp" width="760"></a>
+</p>
 
 ## Quick start
 
